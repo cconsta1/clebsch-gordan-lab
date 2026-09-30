@@ -1,0 +1,83 @@
+import { describe, it, expect } from "vitest";
+import { cg, cgExact } from "../src/core/cg.js";
+import {
+  toLatex, toDecimal, toNumber, approxNumber, isHuge, spinLatex, spinText, formatExact, threeJSymbolLatex,
+} from "../src/core/format.js";
+
+describe("toLatex", () => {
+  it("writes square roots of fractions in both styles", () => {
+    const r = cg(1, 0, "1/2", "1/2", "1/2", "1/2"); // -sqrt(1/3)
+    expect(toLatex(r, "frac")).toBe("-\\sqrt{\\frac{1}{3}}");
+    expect(toLatex(r, "inline")).toBe("-\\sqrt{1/3}");
+  });
+
+  it("writes rational values without a root", () => {
+    expect(toLatex(cg("1/2", "1/2", "1/2", "1/2", 1, 1))).toBe("1");
+    expect(toLatex({ sign: -1, p: 1n, q: 4n }, "frac")).toBe("-\\frac{1}{2}");
+    expect(toLatex({ sign: 1, p: 1n, q: 4n }, "inline")).toBe("1/2");
+  });
+
+  it("writes zero and integer radicands", () => {
+    expect(toLatex(cg(1, 0, 1, 0, 1, 0))).toBe("0");
+    expect(toLatex({ sign: 1, p: 2n, q: 1n })).toBe("\\sqrt{2}");
+  });
+});
+
+describe("toDecimal", () => {
+  it("truncates instead of rounding", () => {
+    // sqrt(2/3) = 0.816496580927726032732...
+    expect(toDecimal(cg(1, 0, 1, 0, 2, 0), 5)).toBe("0.81649");
+    expect(toDecimal(cg(1, 0, 1, 0, 0, 0), 3)).toBe("-0.577");
+  });
+
+  it("pads zero", () => {
+    expect(toDecimal(cg(1, 0, 1, 0, 1, 0), 4)).toBe("0.0000");
+  });
+});
+
+describe("approxNumber", () => {
+  it("matches toNumber for ordinary values", () => {
+    const r = cg(1, 0, 1, 0, 0, 0);
+    expect(approxNumber(r)).toBeCloseTo(toNumber(r), 14);
+    expect(approxNumber(cg(1, 0, 1, 0, 1, 0))).toBe(0);
+  });
+
+  it("keeps tiny values that toNumber truncates to zero", () => {
+    // -sqrt(1e-60) = -1e-30, far below the 25 decimals toNumber keeps
+    const tiny = { sign: -1, p: 1n, q: 10n ** 60n };
+    expect(toNumber(tiny)).toBe(-0);
+    expect(approxNumber(tiny)).toBeCloseTo(-1e-30, 40);
+  });
+});
+
+describe("isHuge", () => {
+  it("flags results with very long p and q", () => {
+    expect(isHuge(cg(1, 0, 1, 0, 2, 0))).toBe(false);
+    expect(isHuge(cgExact(400, 200, 400, -200, 400, 0))).toBe(true);
+  });
+
+  it("formatExact falls back to digit counts for huge values", () => {
+    expect(formatExact(cgExact(400, 200, 400, -200, 400, 0))).toMatch(/digits/);
+  });
+});
+
+describe("threeJSymbolLatex", () => {
+  it("writes the 3j symbol as a 2 x 3 matrix", () => {
+    expect(threeJSymbolLatex([3, 3, 2, 3, -1, -2])).toBe(
+      "\\begin{pmatrix} \\tfrac{3}{2} & \\tfrac{3}{2} & 1 \\\\[0.3em] \\tfrac{3}{2} & {-\\tfrac{1}{2}} & {-1} \\end{pmatrix}");
+  });
+});
+
+describe("spin labels", () => {
+  it("renders doubled values as LaTeX", () => {
+    expect(spinLatex(3)).toBe("\\tfrac{3}{2}");
+    expect(spinLatex(-1)).toBe("{-\\tfrac{1}{2}}");
+    expect(spinLatex(4)).toBe("2");
+    expect(spinLatex(-4)).toBe("{-2}");
+  });
+
+  it("renders doubled values as text with a real minus sign", () => {
+    expect(spinText(-3)).toBe("−3/2");
+    expect(spinText(2)).toBe("1");
+  });
+});

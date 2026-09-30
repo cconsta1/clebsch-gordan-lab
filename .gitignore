@@ -1,0 +1,27 @@
+# Dependencies and build output (recreated by npm install / npm run build)
+node_modules/
+dist/
+coverage/
+
+# Vercel CLI link folder (created by `vercel link`)
+.vercel/
+
+# Environment files (none are needed today; never commit secrets)
+.env
+.env.*
+
+# Python (scripts/make_reference.py)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Logs and OS / editor clutter
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# The paper PDF is for local reading only; do not redistribute it
+reference/*.pdf

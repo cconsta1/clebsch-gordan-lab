@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Exact Clebsch-Gordan coefficients in your browser: BigInt Racah formula, full tables, precision lab, coupling demos." />
+    <meta name="color-scheme" content="light dark" />
+    <title>Clebsch–Gordan Lab</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <!-- Set the theme before first paint to avoid a light flash in dark mode -->
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("theme");
+          const dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+          document.documentElement.classList.toggle("dark", dark);
+        } catch {}
+      })();
+    </script>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body class="min-h-screen">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn">Skip to content</a>
+
+    <header class="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Clebsch–Gordan Lab</h1>
+          <p class="mt-1 text-sm text-muted">
+            Exact angular-momentum coupling coefficients, computed in your browser with BigInt arithmetic.
+          </p>
+        </div>
+        <div class="flex shrink-0 gap-1">
+          <button id="share-link" type="button" class="icon-btn" aria-label="Copy a link to this view" title="Copy a link to this view">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </button>
+          <button id="theme-toggle" type="button" class="icon-btn" aria-label="Switch to dark mode" title="Toggle dark mode">
+            <svg class="dark:hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="hidden dark:block" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <nav class="mt-6 border-b border-line" aria-label="Sections">
+        <div role="tablist" aria-label="Sections" class="-mb-px flex overflow-x-auto">
+          <button role="tab" type="button" class="tab" id="tab-calculator" aria-controls="panel-calculator" data-tab="calculator">Calculator</button>
+          <button role="tab" type="button" class="tab" id="tab-table" aria-controls="panel-table" data-tab="table">Full table</button>
+          <button role="tab" type="button" class="tab" id="tab-precision" aria-controls="panel-precision" data-tab="precision">Precision lab</button>
+          <button role="tab" type="button" class="tab" id="tab-coupling" aria-controls="panel-coupling" data-tab="coupling">Coupling demos</button>
+          <button role="tab" type="button" class="tab" id="tab-theory" aria-controls="panel-theory" data-tab="theory">Theory</button>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main" class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <!-- ================================================================ -->
+      <!-- 1. Calculator                                                    -->
+      <!-- ================================================================ -->
+      <section id="panel-calculator" role="tabpanel" aria-labelledby="tab-calculator" hidden>
+        <fieldset id="calc-mode" class="mb-5">
+          <legend class="sr-only">Coefficient type</legend>
+          <div class="segmented">
+            <label><input type="radio" name="calc-mode" value="cg" /><span>Clebsch–Gordan ⟨j₁m₁ j₂m₂|JM⟩</span></label>
+            <label><input type="radio" name="calc-mode" value="3j" /><span>Wigner 3j symbol</span></label>
+          </div>
+        </fieldset>
+        <div id="calc-cg" class="grid gap-6 lg:grid-cols-2">
+          <form id="calc-form" class="card" autocomplete="off" novalidate>
+            <h2 class="card-title">Single coefficient</h2>
+            <div id="calc-braket" class="mt-2 min-h-12 overflow-x-auto text-lg" aria-hidden="true"></div>
+
+            <div class="mt-3 grid grid-cols-2 gap-x-4">
+              <div>
+                <label class="field-label" for="calc-j1">j₁</label>
+                <input class="field-input" id="calc-j1" name="j1" spellcheck="false" autocapitalize="off" aria-describedby="calc-j1-msg" />
+                <p class="field-msg" id="calc-j1-msg"></p>
+              </div>
+              <div>
+                <label class="field-label" for="calc-m1">m₁</label>
+                <input class="field-input" id="calc-m1" name="m1" spellcheck="false" autocapitalize="off" aria-describedby="calc-m1-msg" />
+                <p class="field-msg" id="calc-m1-msg"></p>
+              </div>
+              <div>
+                <label class="field-label" for="calc-j2">j₂</label>
+                <input class="field-input" id="calc-j2" name="j2" spellcheck="false" autocapitalize="off" aria-describedby="calc-j2-msg" />
+                <p class="field-msg" id="calc-j2-msg"></p>
+              </div>
+              <div>
+                <label class="field-label" for="calc-m2">m₂</label>
+                <input class="field-input" id="calc-m2" name="m2" spellcheck="false" autocapitalize="off" aria-describedby="calc-m2-msg" />
+                <p class="field-msg" id="calc-m2-msg"></p>
+              </div>
+              <div>
+                <label class="field-label" for="calc-J">J</label>
+                <input class="field-input" id="calc-J" name="J" spellcheck="false" autocapitalize="off" aria-describedby="calc-J-msg" />
+                <p class="field-msg" id="calc-J-msg"></p>
+              </div>
+              <div>
+                <label class="field-label" for="calc-M">M</label>
+                <input class="field-input" id="calc-M" name="M" spellcheck="false" autocapitalize="off" aria-describedby="calc-M-msg" />
+                <p class="field-msg" id="calc-M-msg"></p>
+              </div>
+            </div>
+
+            <div class="mt-1 flex flex-wrap items-start gap-x-6 gap-y-3">
+              <div class="w-28">
+                <label class="field-label" for="calc-digits">Digits</label>
+                <input class="field-input" id="calc-digits" name="digits" inputmode="numeric" aria-describedby="calc-digits-msg" />
+                <p class="field-msg" id="calc-digits-msg"></p>
+              </div>
+              <fieldset>
+                <legend class="field-label">Copy LaTeX as</legend>
+                <div class="segmented">
+                  <label><input type="radio" name="tex" value="frac" aria-label="Fraction form, backslash frac" /><span><span data-tex="\sqrt{\frac{a}{b}}"></span></span></label>
+                  <label><input type="radio" name="tex" value="inline" aria-label="Inline form, a slash b" /><span><span data-tex="\sqrt{a/b}"></span></span></label>
+                </div>
+              </fieldset>
+            </div>
+
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <span class="kicker mr-1">Try</span>
+              <button type="button" class="chip" data-example="1/2,1/2,1/2,-1/2,0,0">spin singlet</button>
+              <button type="button" class="chip" data-example="1,1,1/2,-1/2,3/2,1/2">1 ⊗ ½</button>
+              <button type="button" class="chip" data-example="1,0,1,0,1,0">parity zero</button>
+              <button type="button" class="chip" data-example="2,1,2,1,4,4">m₁ + m₂ ≠ M</button>
+              <button type="button" class="chip" data-example="500,250,500,-250,500,0">j = 500</button>
+            </div>
+            <p class="mt-4 text-xs text-faint">
+              Accepts <code>2</code>, <code>3/2</code>, <code>-1/2</code>, <code>1.5</code>. Updates as you type;
+              <kbd>Enter</kbd> computes now, <kbd>Esc</kbd> cancels a long computation.
+            </p>
+          </form>
+
+          <div class="card flex flex-col" aria-live="polite">
+            <h2 class="sr-only">Result</h2>
+            <div id="calc-status"></div>
+            <div id="calc-output" class="flex flex-1 flex-col transition-opacity">
+              <p class="kicker">Exact value</p>
+              <div id="calc-exact" class="mt-1 min-h-16 overflow-x-auto text-2xl"></div>
+              <details id="calc-huge" class="mt-1 text-sm" hidden>
+                <summary class="cursor-pointer text-muted">Full numerator and denominator</summary>
+                <div class="mt-2 max-h-48 overflow-auto rounded-lg bg-sunken p-3 font-mono text-xs break-all">
+                  <p><span class="text-faint">p =</span> <span id="calc-p"></span></p>
+                  <p class="mt-2"><span class="text-faint">q =</span> <span id="calc-q"></span></p>
+                </div>
+              </details>
+
+              <p class="kicker mt-5" id="calc-decimal-label">Decimal</p>
+              <p id="calc-decimal" class="mt-1 font-mono text-base break-all"></p>
+              <p id="calc-float" class="mt-2 text-xs text-muted"></p>
+
+              <div id="calc-zero" class="note note-info mt-4" hidden>
+                <p id="calc-zero-title" class="font-medium text-ink"></p>
+                <p id="calc-zero-detail" class="mt-0.5"></p>
+              </div>
+
+              <div class="mt-auto flex flex-wrap items-center gap-2 pt-6">
+                <button id="calc-copy-latex" type="button" class="btn">Copy LaTeX</button>
+                <button id="calc-copy-decimal" type="button" class="btn">Copy decimal</button>
+                <span id="calc-meta" class="ml-auto text-xs text-faint"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wigner 3j calculator (prime-factorisation engine) -->
+        <div id="calc-3j" class="grid gap-6 lg:grid-cols-2" hidden>
+          <form id="w3j-form" class="card" autocomplete="off" novalidate>
+            <h2 class="card-title">Wigner 3j symbol</h2>
+            <div id="w3j-symbol" class="mt-2 min-h-16 overflow-x-auto text-lg" aria-hidden="true"></div>
+
+            <!-- Laid out like the symbol itself: j's on top, m's below -->
+            <div class="mt-3 grid grid-cols-3 gap-x-3">
+              <div>
+                <label class="field-label" for="w3j-j1">j₁</label>
+                <input class="field-input" id="w3j-j1" name="j1" spellcheck="false" autocapitalize="off" aria-describedby="w3j-j1-msg" />
+                <p class="field-msg" id="w3j-j1-msg"></p>
+              </div>
+              <div>
+                <label class="field-label" for="w3j-j2">j₂</label>
+                <input class="field-input" id="w3j-j2" name="j2" spellcheck="false" autocapitalize="off" aria-describedby="w3j-j2-msg" />
+                <p class="field-msg" id="w3j-j2-msg"></p>
+              </div>
+              <div>
+                <label class="field-label" for="w3j-j3">j₃</label>
+                <input class="field-input" id="w3j-j3" name="j3" spellcheck="false" autocapitalize="off" aria-describedby="w3j-j3-msg" />
+                <p class="field-msg" id="w3j-j3-msg"></p>
+              </div>
+              <div>
+                <label class="field-label" for="w3j-m1">m₁</label>
+                <input class="field-input" id="w3j-m1" name="m1" spellcheck="false" autocapitalize="off" aria-describedby="w3j-m1-msg" />
+                <p class="field-msg" id="w3j-m1-msg"></p>
+              </div>
+              <div>
+                <label class="field-label" for="w3j-m2">m₂</label>
+                <input class="field-input" id="w3j-m2" name="m2" spellcheck="false" autocapitalize="off" aria-describedby="w3j-m2-msg" />
+                <p class="field-msg" id="w3j-m2-msg"></p>
+              </div>
+              <div>
+                <label class="field-label" for="w3j-m3">m₃</label>
+                <input class="field-input" id="w3j-m3" name="m3" spellcheck="false" autocapitalize="off" aria-describedby="w3j-m3-msg" />
+                <p class="field-msg" id="w3j-m3-msg"></p>
+              </div>
+            </div>
+
+            <div class="mt-1 flex flex-wrap items-start gap-x-6 gap-y-3">
+              <div class="w-28">
+                <label class="field-label" for="w3j-digits">Digits</label>
+                <input class="field-input" id="w3j-digits" name="digits" inputmode="numeric" aria-describedby="w3j-digits-msg" />
+                <p class="field-msg" id="w3j-digits-msg"></p>
+              </div>
+              <fieldset>
+                <legend class="field-label">Copy LaTeX as</legend>
+                <div class="segmented">
+                  <label><input type="radio" name="tex" value="nsq" aria-label="n root s over q" /><span><span data-tex="\tfrac{n}{q}\sqrt{s}"></span></span></label>
+                  <label><input type="radio" name="tex" value="pq" aria-label="root of p over q" /><span><span data-tex="\sqrt{\tfrac{p}{q}}"></span></span></label>
+                </div>
+              </fieldset>
+            </div>
+
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <span class="kicker mr-1">Try</span>
+              <button type="button" class="chip" data-example="3/2,3/2,1,3/2,-1/2,-1">−1/√10</button>
+              <button type="button" class="chip" data-example="15,30,40,2,2,-4">paper: (15 30 40)</button>
+              <button type="button" class="chip" data-example="200,200,200,-10,60,-50">paper: (200 200 200)</button>
+              <button type="button" class="chip" data-example="1,1,1,0,0,0">parity zero</button>
+              <button type="button" class="chip" data-example="1000,1000,1000,0,0,0">j = 1000</button>
+            </div>
+            <p class="mt-4 text-xs text-faint">
+              Prime-factorisation method of Johansson &amp; Forssén (2016). Exact to the last step; the double
+              has at most 6 roundings (relative error ≤ 6.7 × 10⁻¹⁶).
+            </p>
+          </form>
+
+          <div class="card flex flex-col" aria-live="polite">
+            <h2 class="sr-only">Result</h2>
+            <div id="w3j-status"></div>
+            <div id="w3j-output" class="flex flex-1 flex-col transition-opacity">
+              <p class="kicker">Exact value, n√s / q</p>
+              <div id="w3j-exact" class="mt-1 min-h-16 overflow-x-auto text-2xl"></div>
+              <details id="w3j-huge" class="mt-1 text-sm" hidden>
+                <summary class="cursor-pointer text-muted"></summary>
+                <div class="mt-2 max-h-48 overflow-auto rounded-lg bg-sunken p-3 font-mono text-xs break-all">
+                  <p><span class="text-faint">n =</span> <span id="w3j-n"></span></p>
+                  <p class="mt-2"><span class="text-faint">s =</span> <span id="w3j-s"></span></p>
+                  <p class="mt-2"><span class="text-faint">q =</span> <span id="w3j-q"></span></p>
+                </div>
+              </details>
+
+              <p class="kicker mt-5" id="w3j-decimal-label">Decimal</p>
+              <p id="w3j-decimal" class="mt-1 font-mono text-base break-all"></p>
+              <p id="w3j-double" class="mt-2 text-xs text-muted"></p>
+
+              <div id="w3j-zero" class="note note-info mt-4" hidden>
+                <p id="w3j-zero-title" class="font-medium text-ink"></p>
+                <p id="w3j-zero-detail" class="mt-0.5"></p>
+              </div>
+
+              <label class="mt-5 inline-flex cursor-pointer items-center gap-2 text-sm text-muted">
+                <input id="w3j-show-cg" type="checkbox" class="h-4 w-4 accent-[var(--accent)]" />
+                Show the equivalent Clebsch–Gordan coefficient
+              </label>
+              <div id="w3j-cg" class="mt-2 rounded-lg bg-sunken p-3" hidden>
+                <div id="w3j-cg-relation" class="overflow-x-auto py-1 text-sm text-muted"></div>
+                <div id="w3j-cg-value" class="overflow-x-auto"></div>
+                <p id="w3j-cg-decimal" class="mt-1 font-mono text-xs break-all text-muted"></p>
+              </div>
+
+              <div class="mt-auto flex flex-wrap items-center gap-2 pt-6">
+                <button id="w3j-copy-latex" type="button" class="btn">Copy LaTeX</button>
+                <button id="w3j-copy-decimal" type="button" class="btn">Copy decimal</button>
+                <span id="w3j-meta" class="ml-auto text-xs text-faint"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- 2. Full table                                                    -->
+      <!-- ================================================================ -->
+      <section id="panel-table" role="tabpanel" aria-labelledby="tab-table" hidden>
+        <form id="table-form" class="card" autocomplete="off" novalidate>
+          <div class="flex flex-wrap items-start gap-x-4 gap-y-2">
+            <div class="w-28">
+              <label class="field-label" for="table-j1">j₁</label>
+              <input class="field-input" id="table-j1" name="j1" spellcheck="false" autocapitalize="off" aria-describedby="table-j1-msg" />
+              <p class="field-msg" id="table-j1-msg"></p>
+            </div>
+            <div class="w-28">
+              <label class="field-label" for="table-j2">j₂</label>
+              <input class="field-input" id="table-j2" name="j2" spellcheck="false" autocapitalize="off" aria-describedby="table-j2-msg" />
+              <p class="field-msg" id="table-j2-msg"></p>
+            </div>
+            <fieldset>
+              <legend class="field-label">Group by</legend>
+              <div class="segmented">
+                <label><input type="radio" name="view" value="m" /><span>M (textbook blocks)</span></label>
+                <label><input type="radio" name="view" value="j" /><span>J (state expansions)</span></label>
+              </div>
+            </fieldset>
+            <div class="flex flex-wrap gap-2 sm:ml-auto sm:pt-6">
+              <button id="table-csv" type="button" class="btn" disabled>Download CSV</button>
+              <button id="table-latex" type="button" class="btn" disabled>Download LaTeX</button>
+            </div>
+          </div>
+          <div id="table-status"></div>
+        </form>
+
+        <div id="table-picker-row" class="mt-5 flex flex-wrap items-center gap-3" hidden>
+          <label for="table-pick" class="text-sm text-muted">Showing</label>
+          <select id="table-pick" class="field-input w-auto py-1.5 text-sm"></select>
+          <span class="text-xs text-faint">Large table: one block at a time.</span>
+        </div>
+        <p id="table-summary" class="mt-5 text-sm text-muted"></p>
+        <div id="table-output" class="mt-3 flex flex-wrap items-start gap-4"></div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- 3. Precision lab                                                 -->
+      <!-- ================================================================ -->
+      <section id="panel-precision" role="tabpanel" aria-labelledby="tab-precision" hidden>
+        <div class="card">
+          <h2 class="card-title">Why exact arithmetic matters</h2>
+          <p class="lede mt-2">
+            The same Racah formula, evaluated two ways, for
+            <span data-tex="\langle j\;m,\;j\;{-m}\,|\,j\;0\rangle"></span> with <span data-tex="m=\lfloor j/2\rfloor"></span>.
+            The naive version sums log-factorial terms in double precision. The terms of the alternating sum grow far
+            faster than the result, so once they exceed it by about <span data-tex="10^{16}"></span> the cancellation
+            leaves only rounding noise. Coefficients are bounded by 1, so any error above 1 means the float value is
+            meaningless. The exact BigInt version has no such limit.
+          </p>
+          <p class="lede mt-2">
+            The float values at large j are noise, and the noise can differ between JavaScript engines. For example,
+            the Chrome and Node builds used to test this app disagree in the last bit of <code>Math.log(3)</code>, and
+            the cancellation amplifies that one-bit difference into a different wrong answer. The exact column is the
+            same everywhere.
+          </p>
+          <form id="precision-form" class="mt-4 flex flex-wrap items-start gap-3" autocomplete="off" novalidate>
+            <div class="w-full sm:w-72">
+              <label class="field-label" for="precision-extra">Extra j values (integers up to 2000)</label>
+              <input class="field-input" id="precision-extra" name="extra" placeholder="e.g. 700, 1000" aria-describedby="precision-extra-msg" />
+              <p class="field-msg" id="precision-extra-msg"></p>
+            </div>
+            <button id="precision-run" type="submit" class="btn btn-primary sm:mt-6">Run comparison</button>
+          </form>
+          <div id="precision-status"></div>
+        </div>
+
+        <figure class="card mt-6">
+          <figcaption>
+            <p class="font-serif text-base font-semibold">Absolute error of the float result, |float − exact|</p>
+            <p class="mt-0.5 text-xs text-muted">
+              Log scales on both axes. Grey line: machine ε ≈ 2.2 × 10⁻¹⁶. Hollow marker: float and exact agree
+              exactly (error 0), drawn at the floor.
+            </p>
+          </figcaption>
+          <div id="precision-chart" class="relative mt-3 w-full"></div>
+        </figure>
+
+        <div class="card mt-6">
+          <h3 class="card-title">Data</h3>
+          <div class="mt-3 overflow-x-auto">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">j</th>
+                  <th scope="col">m</th>
+                  <th scope="col">Exact (20 digits, truncated)</th>
+                  <th scope="col">Float</th>
+                  <th scope="col">|Error|</th>
+                  <th scope="col">Exact time</th>
+                </tr>
+              </thead>
+              <tbody id="precision-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Old vs new exact method -->
+        <div class="card mt-10">
+          <h2 class="card-title">Exact, and fast: prime factorisation</h2>
+          <p class="lede mt-2">
+            Both methods below are exact. The reference method multiplies and divides huge BigInt factorials. The
+            method of Johansson &amp; Forssén (2016) stores every factorial as a list of prime exponents, so products
+            and quotients become additions and subtractions of small integers. Big integers appear only for the
+            terms of the final sum. This compares the time per coefficient
+            <span data-tex="\langle j\,m_1\; j\,m_2 | j\,M\rangle"></span> over random <span data-tex="m"></span>
+            values, and checks that both methods give identical results.
+          </p>
+          <div class="mt-4 flex flex-wrap items-center gap-3">
+            <button id="bench-run" type="button" class="btn btn-primary">Run benchmark</button>
+            <span class="text-xs text-faint">j = 50 … 2000, about 10–20 s in a background worker</span>
+          </div>
+          <div id="bench-status"></div>
+          <figure class="mt-5">
+            <figcaption>
+              <p class="font-serif text-base font-semibold">Time per coefficient, log-log</p>
+              <div id="bench-legend" class="mt-1"></div>
+            </figcaption>
+            <div id="bench-chart" class="relative mt-3 w-full"></div>
+          </figure>
+          <div class="mt-4 overflow-x-auto">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">j</th>
+                  <th scope="col">Samples</th>
+                  <th scope="col">Old (BigInt factorials)</th>
+                  <th scope="col">New (prime factorisation)</th>
+                  <th scope="col">Speedup</th>
+                  <th scope="col">Factorial table</th>
+                  <th scope="col">Identical</th>
+                </tr>
+              </thead>
+              <tbody id="bench-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- How the prime-factorisation method works -->
+        <div class="card mt-6">
+          <h2 class="card-title">How it works</h2>
+          <div class="mt-3 grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
+            <ol class="list-decimal space-y-2 pl-5 text-[0.95rem] leading-relaxed">
+              <li>Every factorial is stored once as its prime exponents:
+                <span data-tex="12! = 2^{10}\,3^5\,5^2\,7\,11 \;\to\; (10, 5, 2, 1, 1)"></span>.</li>
+              <li>Multiplying adds exponents and dividing subtracts them:
+                <span data-tex="\tfrac{12!}{5!\,7!} = (10,5,2,1,1) - (7,3,2,1,0) = (3,2,0,0,1) = 792"></span>.</li>
+              <li>In the Racah sum, the per-prime minimum over all terms is factored out (it contains the least common
+                denominator). What is left of each term is a whole number, so the sum is exact.</li>
+              <li>Under the square root, each odd exponent gives one factor to <span data-tex="s"></span> and the rest
+                are halved exactly. The result is <span data-tex="W = n\sqrt{s}/q"></span> with integers
+                <span data-tex="n, s, q"></span>. Only the final division uses floating point: six roundings in all.</li>
+            </ol>
+            <figure>
+              <div id="how-bars"></div>
+              <figcaption class="mt-2 text-xs text-muted">Dividing <span data-tex="12!"></span> by
+                <span data-tex="5!\,7!"></span>: subtract the orange bars from the blue ones.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- 4. Coupling demos                                                -->
+      <!-- ================================================================ -->
+      <section id="panel-coupling" role="tabpanel" aria-labelledby="tab-coupling" hidden>
+        <p class="lede mb-6">
+          For two identical particles in the same shell, the coupled state
+          <span data-tex="|j^2;\,J\,M\rangle"></span> is either symmetric or antisymmetric under exchange. The app finds
+          the phase directly from the coefficients (by comparing
+          <span data-tex="\langle j\,m_1\,j\,m_2|JM\rangle"></span> with
+          <span data-tex="\langle j\,m_2\,j\,m_1|JM\rangle"></span>), not from the known formula. The Pauli principle then
+          allows only combinations whose total wave function is antisymmetric.
+        </p>
+        <div class="grid gap-6 lg:grid-cols-2">
+          <div class="card">
+            <h2 class="card-title">Two nucleons in a j-shell</h2>
+            <p class="mt-1 text-sm text-muted">
+              <span data-tex="(\text{jj part}) \times (\text{isospin part})"></span> must be antisymmetric.
+              The isospin state is symmetric for T = 1 (nn, pp, pn) and antisymmetric for T = 0 (pn only).
+            </p>
+            <div class="mt-4 w-40">
+              <label class="field-label" for="nucleon-j">Shell j</label>
+              <select id="nucleon-j" class="field-input"></select>
+            </div>
+            <div id="nucleon-status" class="mt-2"></div>
+            <dl id="nucleon-summary" class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm"></dl>
+            <div class="mt-4 overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">J</th>
+                    <th scope="col">|j²; J⟩ under exchange</th>
+                    <th scope="col">T = 1</th>
+                    <th scope="col">T = 0</th>
+                  </tr>
+                </thead>
+                <tbody id="nucleon-rows"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Two equivalent electrons</h2>
+            <p class="mt-1 text-sm text-muted">
+              LS coupling for <span data-tex="(n\ell)^2"></span>: spatial part × spin part must be antisymmetric.
+              The spin state is symmetric for S = 1 and antisymmetric for S = 0.
+            </p>
+            <div class="mt-4 w-40">
+              <label class="field-label" for="electron-l">Orbital ℓ</label>
+              <select id="electron-l" class="field-input"></select>
+            </div>
+            <div id="electron-status" class="mt-2"></div>
+            <div class="mt-4">
+              <p class="kicker">Allowed terms</p>
+              <div id="electron-terms" class="mt-1 min-h-8 text-xl"></div>
+            </div>
+            <div class="mt-4 overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">L</th>
+                    <th scope="col">Spatial part under exchange</th>
+                    <th scope="col">Allowed S</th>
+                    <th scope="col">Term</th>
+                  </tr>
+                </thead>
+                <tbody id="electron-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- 5. Theory                                                        -->
+      <!-- ================================================================ -->
+      <section id="panel-theory" role="tabpanel" aria-labelledby="tab-theory" hidden>
+        <article class="card prose-theory max-w-4xl">
+          <h3>What a Clebsch–Gordan coefficient is</h3>
+          <p>
+            Coupling two angular momenta <span data-tex="j_1"></span> and <span data-tex="j_2"></span> gives states of
+            total <span data-tex="J"></span>. The coefficients are the overlaps between the coupled basis and the product basis:
+          </p>
+          <div class="eq" data-tex-display="|J\,M\rangle = \sum_{m_1,\,m_2} \langle j_1 m_1\, j_2 m_2 | J M\rangle\; |j_1 m_1\rangle\,|j_2 m_2\rangle"></div>
+
+          <h3>Racah formula</h3>
+          <div class="eq" data-tex-display="\langle j_1 m_1\, j_2 m_2 | J M\rangle = \delta_{m_1+m_2,\,M}\,\sqrt{\frac{(2J+1)\,(J+j_1-j_2)!\,(J-j_1+j_2)!\,(j_1+j_2-J)!}{(j_1+j_2+J+1)!}}"></div>
+          <div class="eq" data-tex-display="\times\sqrt{(J+M)!\,(J-M)!\,(j_1-m_1)!\,(j_1+m_1)!\,(j_2-m_2)!\,(j_2+m_2)!}"></div>
+          <div class="eq" data-tex-display="\times\sum_k \frac{(-1)^k}{k!\,(j_1+j_2-J-k)!\,(j_1-m_1-k)!\,(j_2+m_2-k)!\,(J-j_2+m_1+k)!\,(J-j_1-m_2+k)!}"></div>
+          <p>
+            The sum runs over every integer <span data-tex="k"></span> for which all factorial arguments are non-negative.
+          </p>
+          <p>
+            <strong>How this app evaluates it exactly.</strong> All angular momenta are stored doubled
+            (<span data-tex="j=\tfrac32"></span> is stored as 3), so every quantity is an integer. The sum is multiplied
+            by a common integer <span data-tex="M_c"></span> that turns every term into a ratio of factorials, which is an
+            exact integer: <span data-tex="S = I/M_c"></span>. Then
+            <span data-tex="C^2 = A\,I^2/M_c^2 = p/q"></span> is reduced with a GCD, and the result is stored as
+            <span data-tex="C = \operatorname{sign}(I)\sqrt{p/q}"></span> with BigInt <span data-tex="p, q"></span>.
+            Decimal digits come from an integer square root, so every digit shown is correct (truncated, never rounded).
+          </p>
+
+          <h3>Selection rules</h3>
+          <p>The coefficient vanishes unless all of these hold:</p>
+          <ul>
+            <li><span data-tex="m_1 + m_2 = M"></span></li>
+            <li><span data-tex="|m_i| \le j_i"></span> with <span data-tex="j_i - m_i"></span> an integer (and the same for <span data-tex="M"></span>, <span data-tex="J"></span>)</li>
+            <li>Triangle rule: <span data-tex="|j_1 - j_2| \le J \le j_1 + j_2"></span> with <span data-tex="j_1 + j_2 + J"></span> an integer</li>
+          </ul>
+          <p>
+            A coefficient can also vanish when all rules hold. The best-known case is
+            <span data-tex="\langle j_1\,0\;\; j_2\,0 \,|\, J\,0\rangle = 0"></span> whenever <span data-tex="j_1+j_2+J"></span>
+            is odd (for example <span data-tex="\langle 1\,0\;\; 1\,0 \,|\, 1\,0\rangle = 0"></span>). The calculator names the
+            reason for every zero.
+          </p>
+
+          <h3>Symmetry relations</h3>
+          <p>Exchange of the two angular momenta, and reflection of all projections:</p>
+          <div class="eq" data-tex-display="\langle j_2 m_2\, j_1 m_1 | J M\rangle = (-1)^{j_1+j_2-J}\,\langle j_1 m_1\, j_2 m_2 | J M\rangle"></div>
+          <div class="eq" data-tex-display="\langle j_1\, {-m_1}\; j_2\, {-m_2} | J\, {-M}\rangle = (-1)^{j_1+j_2-J}\,\langle j_1 m_1\, j_2 m_2 | J M\rangle"></div>
+          <p>The coefficients form a real orthogonal matrix:</p>
+          <div class="eq" data-tex-display="\sum_{m_1,m_2} \langle j_1 m_1\, j_2 m_2 | J M\rangle \langle j_1 m_1\, j_2 m_2 | J' M'\rangle = \delta_{JJ'}\,\delta_{MM'}"></div>
+          <div class="eq" data-tex-display="\sum_{J,M} \langle j_1 m_1\, j_2 m_2 | J M\rangle \langle j_1 m_1'\, j_2 m_2' | J M\rangle = \delta_{m_1 m_1'}\,\delta_{m_2 m_2'}"></div>
+          <p>Relation to the Wigner 3j symbol:</p>
+          <div class="eq" data-tex-display="\langle j_1 m_1\, j_2 m_2 | J M\rangle = (-1)^{j_1-j_2+M}\sqrt{2J+1}\begin{pmatrix} j_1 &amp; j_2 &amp; J \\ m_1 &amp; m_2 &amp; -M \end{pmatrix}"></div>
+          <p>
+            For two particles in the same shell (<span data-tex="j_1=j_2=j"></span>), exchange gives
+            <span data-tex="(-1)^{2j-J}"></span>. This is the phase the coupling demos recover numerically.
+          </p>
+
+          <h3>Wigner 3j symbols</h3>
+          <p>
+            The 3j symbol is a more symmetric form of the same coefficient. It is nonzero only when
+            <span data-tex="m_1 + m_2 + m_3 = 0"></span>, the triangle rule holds, and each
+            <span data-tex="j_i - m_i"></span> is an integer:
+          </p>
+          <div class="eq" data-tex-display="\begin{pmatrix} j_1 &amp; j_2 &amp; j_3 \\ m_1 &amp; m_2 &amp; m_3 \end{pmatrix} = \frac{(-1)^{j_1-j_2-m_3}}{\sqrt{2j_3+1}}\,\langle j_1 m_1\, j_2 m_2 | j_3, {-m_3}\rangle"></div>
+          <p>Its Racah formula, which the 3j calculator evaluates:</p>
+          <div class="eq" data-tex-display="\begin{pmatrix} j_1 &amp; j_2 &amp; j_3 \\ m_1 &amp; m_2 &amp; m_3 \end{pmatrix} = (-1)^{j_1-j_2-m_3}\sqrt{\Delta(j_1 j_2 j_3)\,(j_1+m_1)!\,(j_1-m_1)!\,(j_2+m_2)!\,(j_2-m_2)!\,(j_3+m_3)!\,(j_3-m_3)!}"></div>
+          <div class="eq" data-tex-display="\times\sum_k \frac{(-1)^k}{k!\,(j_3-j_2+k+m_1)!\,(j_3-j_1+k-m_2)!\,(j_1+j_2-j_3-k)!\,(j_1-k-m_1)!\,(j_2-k+m_2)!}"></div>
+          <div class="eq" data-tex-display="\Delta(a b c) = \frac{(a+b-c)!\,(a-b+c)!\,(-a+b+c)!}{(a+b+c+1)!}"></div>
+          <p>Symmetries:</p>
+          <ul>
+            <li>An even (cyclic) permutation of the columns leaves the symbol unchanged.</li>
+            <li>An odd permutation of the columns, or <span data-tex="m_i \to -m_i"></span> for all three, multiplies it by
+              <span data-tex="(-1)^{j_1+j_2+j_3}"></span>.</li>
+            <li>Orthogonality:
+              <span data-tex="\sum_{m_1 m_2} (2j_3+1) \begin{pmatrix} j_1 &amp; j_2 &amp; j_3 \\ m_1 &amp; m_2 &amp; m_3 \end{pmatrix} \begin{pmatrix} j_1 &amp; j_2 &amp; j_3' \\ m_1 &amp; m_2 &amp; m_3' \end{pmatrix} = \delta_{j_3 j_3'}\,\delta_{m_3 m_3'}"></span>.</li>
+          </ul>
+          <p>
+            <strong>Exact form and the prime-factorisation method.</strong> Every 3j symbol (and every CG coefficient)
+            can be written as <span data-tex="W = n\sqrt{s}/q"></span> with integers <span data-tex="n"></span>, a
+            square-free <span data-tex="s"></span>, and <span data-tex="q > 0"></span>. Johansson and Forssén compute
+            this form by storing factorials as prime-exponent tuples. Products and quotients become additions and
+            subtractions. The common factor of the sum is the per-prime minimum over its terms. Odd exponents under
+            the root go into <span data-tex="s"></span>. Only the last step, <span data-tex="n\sqrt{s}/q"></span> in
+            double precision, rounds, which bounds the relative error by six machine epsilons. The Precision lab
+            walks through the steps and times this method against the direct BigInt factorials. The calculators use
+            it for every coefficient up to <span data-tex="j = 3000"></span>.
+          </p>
+
+          <h3>Condon–Shortley convention</h3>
+          <p>
+            Each <span data-tex="|JM\rangle"></span> multiplet is only defined up to an overall phase. The
+            Condon–Shortley convention fixes it:
+          </p>
+          <ul>
+            <li>Ladder operators have real, non-negative matrix elements:
+              <span data-tex="J_\pm|j\,m\rangle = \sqrt{(j\mp m)(j\pm m+1)}\;|j\,m\pm1\rangle"></span> (with <span data-tex="\hbar=1"></span>).</li>
+            <li>The coefficient with the largest <span data-tex="m_1"></span> is positive:
+              <span data-tex="\langle j_1\, j_1\; j_2\, (J-j_1) | J J\rangle > 0"></span>.</li>
+          </ul>
+          <p>
+            With these choices every coefficient is real. The tables match Edmonds, Suhonen and the Particle Data
+            Group. The test suite checks the positivity rule for every <span data-tex="j_1, j_2 \le 4"></span>.
+          </p>
+
+          <h3>References</h3>
+          <ul>
+            <li>
+              H. T. Johansson and C. Forssén, <em>Fast and accurate evaluation of Wigner 3j, 6j, and 9j symbols using
+              prime factorisation and multi-word integer arithmetic</em>, SIAM J. Sci. Comput. <strong>38</strong>
+              (2016) A376,
+              <a class="text-accent-ink underline" href="https://arxiv.org/abs/1504.08329" rel="noopener">arXiv:1504.08329</a>.
+              The 3j engine here is an independent JavaScript implementation of their method (3j and CG only). It
+              does not use the WIGXJPF source code.
+            </li>
+            <li>G. Racah, <em>Theory of complex spectra II</em>, Phys. Rev. <strong>62</strong> (1942) 438.</li>
+            <li>A. R. Edmonds, <em>Angular Momentum in Quantum Mechanics</em>, Princeton University Press (1957).</li>
+          </ul>
+        </article>
+      </section>
+    </main>
+
+    <footer class="mx-auto max-w-6xl px-4 pb-10 text-xs text-faint sm:px-6">
+      <p>Condon–Shortley phases · exact BigInt arithmetic · everything runs locally in your browser.</p>
+    </footer>
+  </body>
+</html>

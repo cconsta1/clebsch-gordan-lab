@@ -1,0 +1,209 @@
+@import "tailwindcss";
+
+/* Dark mode is driven by a .dark class on <html> (set by ui/theme.js) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------------
+   Color tokens. Components use these via the Tailwind names below
+   (bg-surface, text-muted, border-line, ...), so dark mode is one swap here.
+   --------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+  --surface: #fcfcfb;
+  --panel: #ffffff;
+  --sunken: #f4f4f1;
+  --ink: #1b1b1a;
+  --muted: #5d5c57;
+  --faint: #8a8983;
+  --line: #e3e2dc;
+  --accent: #2563eb;
+  --accent-ink: #1d4ed8;
+  --accent-wash: #eef3fe;
+  --warn: #92400e;
+  --warn-line: #d97706;
+  --warn-wash: #fffbeb;
+  --danger: #b42318;
+  --danger-line: #dc2626;
+  --danger-wash: #fef3f2;
+  --ok: #166534;
+
+  /* chart (series pair validated for colour-vision deficiency and contrast) */
+  --chart-series: #2563eb;
+  --chart-series-2: #eb6834;
+  --chart-grid: #ebeae5;
+  --chart-axis: #c9c8c1;
+  --chart-danger-wash: rgb(220 38 38 / 0.07);
+}
+
+.dark {
+  color-scheme: dark;
+  --surface: #15171c;
+  --panel: #1c1f25;
+  --sunken: #111317;
+  --ink: #ecebe6;
+  --muted: #a9a8a1;
+  --faint: #7c7b75;
+  --line: #2e3139;
+  --accent: #3987e5;
+  --accent-ink: #8ab4f8;
+  --accent-wash: #1a2536;
+  --warn: #fbbf24;
+  --warn-line: #d97706;
+  --warn-wash: #2a2111;
+  --danger: #f97066;
+  --danger-line: #ef4444;
+  --danger-wash: #2c1614;
+  --ok: #4ade80;
+
+  --chart-series: #3987e5;
+  --chart-series-2: #d95926;
+  --chart-grid: #262930;
+  --chart-axis: #3b3f48;
+  --chart-danger-wash: rgb(239 68 68 / 0.1);
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-panel: var(--panel);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-wash: var(--accent-wash);
+  --color-warn: var(--warn);
+  --color-warn-line: var(--warn-line);
+  --color-warn-wash: var(--warn-wash);
+  --color-danger: var(--danger);
+  --color-danger-line: var(--danger-line);
+  --color-danger-wash: var(--danger-wash);
+  --color-ok: var(--ok);
+}
+
+@theme {
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+/* ---------------------------------------------------------------------------
+   Base
+   --------------------------------------------------------------------------- */
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-surface text-ink font-sans antialiased; }
+  h1, h2, h3 { @apply font-serif text-ink; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-accent; }
+  [hidden] { display: none !important; }
+}
+
+/* ---------------------------------------------------------------------------
+   Components
+   --------------------------------------------------------------------------- */
+@layer components {
+  .card { @apply rounded-xl border border-line bg-panel p-4 sm:p-6; }
+  .card-title { @apply font-serif text-lg font-semibold; }
+  .lede { @apply max-w-prose text-[0.95rem] leading-relaxed text-muted; }
+  .kicker { @apply text-xs font-medium uppercase tracking-wider text-faint; }
+
+  .field-label { @apply mb-1 block text-sm font-medium text-muted; }
+  .field-input {
+    @apply w-full rounded-lg border border-line bg-surface px-3 py-2 font-mono text-base text-ink
+      transition-colors placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25;
+  }
+  .field-input[aria-invalid="true"] { @apply border-danger-line focus:ring-danger-line/25; }
+  .field-input[data-warn="true"] { @apply border-warn-line focus:ring-warn-line/25; }
+  .field-msg { @apply mt-1 min-h-[1.25rem] text-xs leading-tight; }
+  .field-msg[data-kind="error"] { @apply text-danger; }
+  .field-msg[data-kind="warn"] { @apply text-warn; }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1.5
+      text-sm font-medium text-ink transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary { @apply border-accent bg-accent text-white hover:bg-accent-ink hover:border-accent-ink; }
+  .dark .btn-primary { @apply text-[#0b1220] hover:bg-accent-ink; }
+  .btn-ghost { @apply border-transparent bg-transparent hover:bg-sunken; }
+  .icon-btn {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-sunken hover:text-ink;
+  }
+
+  .chip {
+    @apply inline-flex items-center rounded-full border border-line bg-surface px-2.5 py-1 text-xs text-muted
+      transition-colors hover:border-accent hover:text-ink;
+  }
+
+  .segmented { @apply inline-flex rounded-lg border border-line bg-surface p-0.5; }
+  .segmented label { @apply cursor-pointer; }
+  .segmented input { @apply sr-only; }
+  .segmented input + span { @apply block rounded-md px-3 py-1 text-sm text-muted transition-colors; }
+  .segmented input:checked + span { @apply bg-panel text-ink shadow-sm ring-1 ring-line; }
+  .segmented input:focus-visible + span { @apply outline-2 outline-offset-1 outline-accent; }
+
+  .tab {
+    @apply relative shrink-0 whitespace-nowrap px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:text-ink;
+  }
+  .tab[aria-selected="true"] { @apply text-ink; }
+  .tab:focus-visible { @apply rounded-md outline-offset-[-2px]; } /* the scrolling tablist would clip an outer ring */
+  .tab[aria-selected="true"]::after {
+    content: ""; @apply absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent;
+  }
+
+  .note { @apply rounded-lg border px-3 py-2 text-sm; }
+  .note-warn { @apply border-warn-line/40 bg-warn-wash text-warn; }
+  .note-danger { @apply border-danger-line/40 bg-danger-wash text-danger; }
+  .note-info { @apply border-line bg-sunken text-muted; }
+
+  .progress { @apply h-1.5 w-full overflow-hidden rounded-full bg-sunken; }
+  .progress > div { @apply h-full rounded-full bg-accent transition-[width] duration-150; }
+
+  .spinner {
+    @apply inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-accent/30 border-t-accent;
+  }
+
+  .data-table { @apply w-full border-collapse text-sm tabular-nums; }
+  .data-table th { @apply border-b border-line px-2 py-1.5 text-left text-xs font-medium text-muted; }
+  .data-table td { @apply border-b border-line/70 px-2 py-1.5 align-top whitespace-nowrap; }
+  select.field-input { @apply font-sans; }
+
+  /* Textbook CG block */
+  .cg-block { @apply rounded-lg border border-line bg-surface; }
+  .cg-block caption { @apply px-3 pt-2 pb-1 text-left text-sm text-muted; }
+  .cg-block table { @apply border-collapse text-sm tabular-nums; }
+  .cg-block th { @apply border-b border-line px-3 py-1.5 text-center text-xs font-medium text-muted; }
+  .cg-block td { @apply px-3 py-1.5 text-center whitespace-nowrap; }
+  .cg-block td.m { @apply font-mono text-xs text-muted; }
+  .cg-block th.sep, .cg-block td.sep { @apply border-r border-line; }
+
+  /* Text keeps a readable measure; equations may use the full card width */
+  .prose-theory { @apply leading-relaxed text-[0.95rem]; }
+  .prose-theory p { @apply my-3 max-w-prose text-ink/90; }
+  .prose-theory h3 { @apply mt-8 mb-2 text-lg font-semibold first:mt-0; }
+  .prose-theory ul { @apply my-3 max-w-prose list-disc space-y-1 pl-5; }
+  .prose-theory .eq { @apply my-3 overflow-x-auto overflow-y-hidden py-1; }
+}
+
+/* KaTeX: inherit ink color and keep long formulas scrollable instead of overflowing */
+.katex { color: inherit; }
+.katex-display { margin: 0.5em 0; overflow-x: auto; overflow-y: hidden; padding: 0.15em 0; }
+
+/* Benchmark chart: crosshair only on the hovered or focused column */
+.bench-crosshair { opacity: 0; }
+.bench-col:hover .bench-crosshair,
+.bench-col:focus-visible .bench-crosshair { opacity: 1; }
+.bench-col:focus-visible rect { fill: var(--accent-wash); fill-opacity: 0.5; }
+
+/* Chart: the hovered or focused point grows and gets an accent ring */
+.chart-pt .chart-dot { transition: r 120ms ease; }
+.chart-pt:hover .chart-dot,
+.chart-pt:focus-visible .chart-dot { r: 6.5; }
+.chart-pt:focus-visible .chart-dot { stroke: var(--accent); stroke-width: 2.5; }
+.chart-tooltip {
+  @apply pointer-events-none absolute z-10 min-w-40 rounded-lg border border-line bg-panel px-3 py-2 text-xs shadow-lg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -914,16 +914,17 @@ $$
 
 1. **Calculator, CG mode** (1.5 min)
    - Type `1, 1, 1/2, -1/2, 3/2, 1/2`. Result: $\sqrt{1/3}$. "That's Example 1 from the Racah segment."
-   - Click the **parity zero** chip. Show the explanation box: rules satisfied, sum cancels.
+   - Under Zeros, click **parity zero**. Read the reason under the equation: the selection rules are satisfied, but the sum cancels.
    - Click **m₁ + m₂ ≠ M**. Point out the amber fields and the reason text.
-   - Set digits to 60. "Every digit is correct. It's truncated, not rounded."
-   - Show the footer: "prime factorisation", the Johansson–Forssén engine.
+   - Press the browser's Back button twice to return to $\sqrt{1/3}$. Set **Decimal places** to 60. "Every digit is correct. It's truncated, not rounded."
+   - Point at the line under the result: "Computed in … by prime factorisation". That's the Johansson–Forssén method.
 2. **Calculator, 3j mode** (1.5 min)
-   - Switch to **Wigner 3j symbol**. The default is our hand example: $-\tfrac{1}{10}\sqrt{10}$.
-   - Tick **Show the equivalent Clebsch–Gordan coefficient**: $\sqrt{3/10}$. Read out the relation.
-   - Click **paper: (15 30 40)**. The double matches the paper's printed value to the last digit.
-   - Click **j = 1000**. Open the digit counts of n, s and q. Instant.
-   - Copy LaTeX in both forms and paste them into a document.
+   - Switch to **Wigner 3j symbol**. The numbers carry over: same coupling, 3j notation, with $m_3 = -M$.
+   - Under Values, click **(3/2 3/2 1)**. That's our hand example: $-\tfrac{1}{10}\sqrt{10}$.
+   - Tick **Show the equivalent Clebsch–Gordan coefficient**: $\tfrac{1}{10}\sqrt{30}$, which is $\sqrt{3/10}$. Read out the relation.
+   - Under From the paper, click **(15 30 40)**. The **As a double** value matches the paper's printed value to the last digit.
+   - Under Large j, click **j = 1000**. Open the line with the digit counts of $n$, $s$ and $q$. Instant.
+   - Go back to **(3/2 3/2 1)**. Click **Value (LaTeX)** in both forms, $\tfrac{n}{q}\sqrt{s}$ and $\sqrt{p/q}$, and paste them into a document.
 3. **Full table** (1.5 min)
    - $j_1 = 1$, $j_2 = 1/2$: the textbook blocks. Point at the M = 1/2 block: same as our derivation.
    - Switch to **J (state expansions)**: $|\tfrac32\,\tfrac12\rangle = \sqrt{\tfrac13}\,|1\rangle|{-\tfrac12}\rangle + \sqrt{\tfrac23}\,|0\rangle|\tfrac12\rangle$. The same state as Segment 4, listed with $m_1$ descending.
@@ -932,13 +933,13 @@ $$
 4. **Precision lab** (2 min)
    - The error chart: machine ε at the bottom, the red "meaningless" band above 1.
    - Hover $j = 100$: the float has the wrong sign.
-   - Scroll to **Exact, and fast**. Click **Run benchmark**. Watch the two lines separate.
-   - Scroll to **How it works**: $12!$ as bars, then subtracting the $5!\,7!$ bars leaves 792.
+   - Scroll to **Speed of the two exact methods**. Click **Run benchmark**. Watch the two lines separate.
+   - Scroll to **How prime factorisation works**: $12!$ as bars, then subtracting the $5!\,7!$ bars leaves 792.
 5. **Coupling demos** (1 min)
    - Nucleons, $j = 7/2$: $T = 1 \to J$ even, $T = 0 \to J$ odd.
    - Electrons: switch to $d^2$. Read off ${}^1S, {}^3P, {}^1D, {}^3F, {}^1G$.
 6. **Share and theory** (1 min)
-   - Click the link icon. Paste the URL in a new tab: same inputs come back.
+   - Click **Copy link**. Paste the URL in a new tab: same inputs come back.
    - Toggle dark mode.
    - Scroll the Theory tab: all formulas from this video, with references.
 7. **Bonus: command line** (0.5 min)

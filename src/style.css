@@ -6,188 +6,302 @@
 /* ---------------------------------------------------------------------------
    Color tokens. Components use these via the Tailwind names below
    (bg-surface, text-muted, border-line, ...), so dark mode is one swap here.
+   Text tokens are at least 4.5:1 on both surface and sunken; control borders 3:1.
    --------------------------------------------------------------------------- */
 :root {
   color-scheme: light;
-  --surface: #fcfcfb;
-  --panel: #ffffff;
-  --sunken: #f4f4f1;
-  --ink: #1b1b1a;
-  --muted: #5d5c57;
-  --faint: #8a8983;
-  --line: #e3e2dc;
-  --accent: #2563eb;
-  --accent-ink: #1d4ed8;
-  --accent-wash: #eef3fe;
-  --warn: #92400e;
-  --warn-line: #d97706;
-  --warn-wash: #fffbeb;
-  --danger: #b42318;
-  --danger-line: #dc2626;
-  --danger-wash: #fef3f2;
-  --ok: #166534;
+  --surface: #ffffff;
+  --sunken: #f3f5f8;
+  --ink: #15181e;
+  --muted: #4b515d;
+  --faint: #646b78;
+  --line: #d9dde4;
+  --control: #868d9b;
+  --accent: #1f4b99;
+  --accent-hover: #173a78;
+  --on-accent: #ffffff;
+  --accent-wash: #e8eef9;
+  --warn: #85400a;
+  --warn-line: #b45f06;
+  --warn-wash: #fdf5e6;
+  --danger: #ab2219;
+  --danger-line: #c93027;
+  --danger-wash: #fdf1f0;
 
-  /* chart (series pair validated for colour-vision deficiency and contrast) */
-  --chart-series: #2563eb;
-  --chart-series-2: #eb6834;
-  --chart-grid: #ebeae5;
-  --chart-axis: #c9c8c1;
-  --chart-danger-wash: rgb(220 38 38 / 0.07);
+  /* chart (blue and orange stay apart for colour-vision deficiency) */
+  --chart-series: #1f4b99;
+  --chart-series-2: #d9591f;
+  --chart-grid: #e8ebf0;
+  --chart-axis: #b4bac5;
+  --chart-danger-wash: rgb(201 48 39 / 0.07);
 }
 
 .dark {
   color-scheme: dark;
-  --surface: #15171c;
-  --panel: #1c1f25;
-  --sunken: #111317;
-  --ink: #ecebe6;
-  --muted: #a9a8a1;
-  --faint: #7c7b75;
-  --line: #2e3139;
-  --accent: #3987e5;
-  --accent-ink: #8ab4f8;
-  --accent-wash: #1a2536;
-  --warn: #fbbf24;
-  --warn-line: #d97706;
-  --warn-wash: #2a2111;
-  --danger: #f97066;
-  --danger-line: #ef4444;
-  --danger-wash: #2c1614;
-  --ok: #4ade80;
+  --surface: #14171c;
+  --sunken: #1d2128;
+  --ink: #e9ebef;
+  --muted: #b0b6c2;
+  --faint: #949ba9;
+  --line: #2f3540;
+  --control: #717988;
+  --accent: #8ab0f0;
+  --accent-hover: #a9c5f5;
+  --on-accent: #0d1420;
+  --accent-wash: #1d2a40;
+  --warn: #f0b95b;
+  --warn-line: #c98a2b;
+  --warn-wash: #2a2213;
+  --danger: #f58d84;
+  --danger-line: #e0665c;
+  --danger-wash: #2e1917;
 
-  --chart-series: #3987e5;
-  --chart-series-2: #d95926;
-  --chart-grid: #262930;
-  --chart-axis: #3b3f48;
-  --chart-danger-wash: rgb(239 68 68 / 0.1);
+  --chart-series: #6f9fea;
+  --chart-series-2: #e07a45;
+  --chart-grid: #262b34;
+  --chart-axis: #49505d;
+  --chart-danger-wash: rgb(224 102 92 / 0.12);
 }
 
 @theme inline {
   --color-surface: var(--surface);
-  --color-panel: var(--panel);
   --color-sunken: var(--sunken);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-line: var(--line);
   --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
-  --color-accent-wash: var(--accent-wash);
-  --color-warn: var(--warn);
-  --color-warn-line: var(--warn-line);
-  --color-warn-wash: var(--warn-wash);
   --color-danger: var(--danger);
-  --color-danger-line: var(--danger-line);
-  --color-danger-wash: var(--danger-wash);
-  --color-ok: var(--ok);
 }
 
 @theme {
-  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  /* KaTeX already loads its Computer Modern, so headings match the formulas */
+  --font-serif: "KaTeX_Main", "Latin Modern Roman", "Palatino Linotype", Palatino, Georgia, serif;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 /* ---------------------------------------------------------------------------
-   Base
+   Base. Every size is in rem, so the root size sets the scale of the page:
+   on projector-sized screens it grows and everything grows with it.
+   Percentages keep the reader's own browser font setting in play.
    --------------------------------------------------------------------------- */
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
-  body { @apply bg-surface text-ink font-sans antialiased; }
-  h1, h2, h3 { @apply font-serif text-ink; }
+  @media (min-width: 1600px) { html { font-size: 118.75%; } }
+  @media (min-width: 1880px) { html { font-size: 137.5%; } }
+
+  body { @apply bg-surface text-ink font-sans antialiased; caret-color: var(--accent); accent-color: var(--accent); }
+  h1, h2, h3 { @apply font-serif font-bold; text-wrap: balance; }
+  h2 { @apply text-xl; }
+  h3 { @apply text-base; }
+  p, li { text-wrap: pretty; }
+  code, kbd { @apply font-mono text-[0.95em]; }
+  ::selection { background: var(--accent-wash); color: var(--ink); }
   :focus-visible { @apply outline-2 outline-offset-2 outline-accent; }
+  [tabindex="-1"]:focus { outline: none; }
   [hidden] { display: none !important; }
 }
 
 /* ---------------------------------------------------------------------------
-   Components
+   Page
    --------------------------------------------------------------------------- */
 @layer components {
-  .card { @apply rounded-xl border border-line bg-panel p-4 sm:p-6; }
-  .card-title { @apply font-serif text-lg font-semibold; }
-  .lede { @apply max-w-prose text-[0.95rem] leading-relaxed text-muted; }
-  .kicker { @apply text-xs font-medium uppercase tracking-wider text-faint; }
+  .page { @apply mx-auto max-w-[76rem] px-4 sm:px-8; }
+  main.page { @apply py-6; }
+  footer.page { @apply mt-6 pb-8 text-sm text-muted; }
 
-  .field-label { @apply mb-1 block text-sm font-medium text-muted; }
-  .field-input {
-    @apply w-full rounded-lg border border-line bg-surface px-3 py-2 font-mono text-base text-ink
-      transition-colors placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25;
+  .skip-link { @apply fixed top-2 left-2 z-50 bg-surface; }
+  .skip-link:not(:focus) { transform: translateY(-200%); }
+
+  .masthead { @apply flex items-center justify-between gap-4 pt-4; }
+  .masthead h1 { @apply text-lg leading-tight whitespace-nowrap sm:text-2xl; }
+  @media (max-width: 23rem) { .masthead h1 { white-space: normal; } }
+  .masthead p { @apply hidden text-sm text-muted sm:block; }
+  .masthead-actions { @apply flex shrink-0 gap-2; }
+
+  .tabs { @apply mt-3 flex gap-5 overflow-x-auto border-b border-line sm:gap-7; }
+  .tab { @apply shrink-0 cursor-pointer border-b-2 border-transparent py-2.5 whitespace-nowrap text-muted hover:text-ink; }
+  .tab[aria-selected="true"] { @apply border-accent font-semibold text-ink; }
+  .tab:focus-visible { outline-offset: -3px; } /* the scrolling row would clip an outer ring */
+  .tab-short { display: none; }
+  @media (max-width: 39.99rem) {
+    .tabs { @apply justify-between gap-2 text-[0.9375rem]; }
+    .tab-long { display: none; }
+    .tab-short { display: inline; }
   }
-  .field-input[aria-invalid="true"] { @apply border-danger-line focus:ring-danger-line/25; }
-  .field-input[data-warn="true"] { @apply border-warn-line focus:ring-warn-line/25; }
-  .field-msg { @apply mt-1 min-h-[1.25rem] text-xs leading-tight; }
-  .field-msg[data-kind="error"] { @apply text-danger; }
-  .field-msg[data-kind="warn"] { @apply text-warn; }
+
+  /* A section of a page: a rule and space, no box */
+  .block + .block { @apply mt-10 border-t border-line pt-8; }
+  .lede { @apply max-w-[57ch] leading-relaxed text-muted; }
+  .figure-title { @apply font-semibold; }
+  .link { @apply text-accent underline underline-offset-2; }
+  .link:hover { color: var(--accent-hover); }
+
+  /* ------------------------------------------------------------------------
+     Controls
+     ------------------------------------------------------------------------ */
+  .field-label { @apply mb-1 block text-sm text-muted; }
+  .field-input {
+    @apply h-11 w-full rounded border bg-surface px-3 font-mono text-base text-ink placeholder:text-faint;
+    border-color: var(--control);
+  }
+  .field-input:focus { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 0; }
+  .field-input[data-warn="true"] { border-color: var(--warn-line); box-shadow: inset 0 0 0 1px var(--warn-line); }
+  .field-input[aria-invalid="true"] { border-color: var(--danger-line); box-shadow: inset 0 0 0 1px var(--danger-line); }
+  select.field-input { @apply font-sans; }
+  .field-msg { @apply mt-1 text-sm; }
+  .field-msg:empty { display: none; }
+  .field-msg[data-kind="error"] { color: var(--danger); }
+  .form-msg { @apply mt-2 min-h-5 text-sm leading-5; color: var(--danger); }
+  .form-msg span { display: block; }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1.5
-      text-sm font-medium text-ink transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center rounded border bg-surface px-3 text-sm font-medium
+      text-ink transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50;
+    border-color: var(--control);
   }
-  .btn-primary { @apply border-accent bg-accent text-white hover:bg-accent-ink hover:border-accent-ink; }
-  .dark .btn-primary { @apply text-[#0b1220] hover:bg-accent-ink; }
-  .btn-ghost { @apply border-transparent bg-transparent hover:bg-sunken; }
-  .icon-btn {
-    @apply inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-sunken hover:text-ink;
+  .btn-icon { @apply w-9 px-0; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .link-btn {
+    @apply min-h-8 cursor-pointer text-left text-accent underline decoration-1 underline-offset-4;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   }
+  .link-btn:hover { color: var(--accent-hover); text-decoration-color: currentColor; }
 
-  .chip {
-    @apply inline-flex items-center rounded-full border border-line bg-surface px-2.5 py-1 text-xs text-muted
-      transition-colors hover:border-accent hover:text-ink;
-  }
+  .segmented { @apply inline-flex w-fit rounded border; border-color: var(--control); }
+  .segmented label { @apply relative flex cursor-pointer; }
+  .segmented input { @apply absolute inset-0 m-0 cursor-pointer appearance-none; }
+  .segmented input:focus-visible { outline: none; }
+  .segmented input + span { @apply flex min-h-9 items-center px-3 text-sm; }
+  .segmented label:first-of-type input + span { border-radius: 3px 0 0 3px; }
+  .segmented label:last-of-type input + span { border-radius: 0 3px 3px 0; }
+  .segmented input:hover + span { @apply bg-sunken; }
+  .segmented input:checked + span { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .segmented input:focus-visible + span { @apply outline-2 outline-offset-2 outline-accent; }
 
-  .segmented { @apply inline-flex rounded-lg border border-line bg-surface p-0.5; }
-  .segmented label { @apply cursor-pointer; }
-  .segmented input { @apply sr-only; }
-  .segmented input + span { @apply block rounded-md px-3 py-1 text-sm text-muted transition-colors; }
-  .segmented input:checked + span { @apply bg-panel text-ink shadow-sm ring-1 ring-line; }
-  .segmented input:focus-visible + span { @apply outline-2 outline-offset-1 outline-accent; }
+  .check { @apply inline-flex min-h-9 cursor-pointer items-center gap-2; }
+  .check input { @apply h-4 w-4; }
 
-  .tab {
-    @apply relative shrink-0 whitespace-nowrap px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:text-ink;
-  }
-  .tab[aria-selected="true"] { @apply text-ink; }
-  .tab:focus-visible { @apply rounded-md outline-offset-[-2px]; } /* the scrolling tablist would clip an outer ring */
-  .tab[aria-selected="true"]::after {
-    content: ""; @apply absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent;
-  }
-
-  .note { @apply rounded-lg border px-3 py-2 text-sm; }
-  .note-warn { @apply border-warn-line/40 bg-warn-wash text-warn; }
-  .note-danger { @apply border-danger-line/40 bg-danger-wash text-danger; }
-  .note-info { @apply border-line bg-sunken text-muted; }
-
-  .progress { @apply h-1.5 w-full overflow-hidden rounded-full bg-sunken; }
-  .progress > div { @apply h-full rounded-full bg-accent transition-[width] duration-150; }
-
-  .spinner {
-    @apply inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-accent/30 border-t-accent;
+  @media (pointer: coarse) {
+    .btn, .segmented input + span, .link-btn, .check, .disclosure > summary { min-height: 2.75rem; }
+    .btn-icon { width: 2.75rem; }
   }
 
-  .data-table { @apply w-full border-collapse text-sm tabular-nums; }
-  .data-table th { @apply border-b border-line px-2 py-1.5 text-left text-xs font-medium text-muted; }
-  .data-table td { @apply border-b border-line/70 px-2 py-1.5 align-top whitespace-nowrap; }
-  select.field-input { @apply font-sans; }
+  /* ------------------------------------------------------------------------
+     Status, notes, toast
+     ------------------------------------------------------------------------ */
+  .status:not(:empty) { @apply my-4; }
+  .status-row { @apply flex flex-wrap items-center gap-3 text-muted; }
+  .note { @apply flex flex-wrap items-center justify-between gap-3 rounded border px-4 py-3; }
+  .note p { @apply max-w-[57ch]; }
+  .note-warn { border-color: var(--warn-line); background: var(--warn-wash); color: var(--warn); }
+  .note-danger { border-color: var(--danger-line); background: var(--danger-wash); color: var(--danger); }
+  .note-info { @apply border-line bg-sunken; }
+  .progress { @apply h-1 w-full bg-line; }
+  .progress > div { @apply h-full bg-accent; }
+  .toast { @apply fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded bg-ink px-4 py-2 text-sm text-surface; }
 
-  /* Textbook CG block */
-  .cg-block { @apply rounded-lg border border-line bg-surface; }
-  .cg-block caption { @apply px-3 pt-2 pb-1 text-left text-sm text-muted; }
-  .cg-block table { @apply border-collapse text-sm tabular-nums; }
-  .cg-block th { @apply border-b border-line px-3 py-1.5 text-center text-xs font-medium text-muted; }
-  .cg-block td { @apply px-3 py-1.5 text-center whitespace-nowrap; }
-  .cg-block td.m { @apply font-mono text-xs text-muted; }
+  /* ------------------------------------------------------------------------
+     Calculator. In reading order: numbers, result, options. From 800px the
+     result sits beside the other two, so it stays in view when zoomed.
+     ------------------------------------------------------------------------ */
+  .calc { @apply mt-6 grid grid-cols-[minmax(0,1fr)] gap-y-6; }
+  @media (min-width: 800px) {
+    .calc {
+      grid-template: "fields result" auto "options result" 1fr / minmax(0, 22rem) minmax(0, 1fr);
+      column-gap: clamp(2rem, 5vw, 4.5rem);
+    }
+    .calc-fields { grid-area: fields; }
+    .calc-result { grid-area: result; }
+    .calc-options { grid-area: options; }
+  }
+
+  .spin-grid { @apply grid grid-cols-3 gap-x-3 gap-y-4; }
+  /* Tab order follows the bra-ket (j1 m1 j2 m2 J M); on screen each pair is a column */
+  .spin-grid-cg { grid-template-rows: repeat(2, auto); grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .spin-field { @apply relative min-w-0; }
+  .spin-field label { @apply mb-1 block text-lg leading-7; }
+  .spin-field label .katex { font-size: 1em; }
+  .spin-range { @apply absolute top-1 right-0 max-w-[calc(100%-1.75rem)] truncate text-[0.8125rem] leading-5 text-muted tabular-nums; }
+
+  .equation { @apply overflow-x-auto overflow-y-hidden py-1 text-[1.35rem] leading-[2.2] sm:text-[1.75rem]; }
+  .equation[data-compact="true"] { @apply text-lg sm:text-xl; }
+  @media (min-width: 1880px) { .equation:not([data-compact="true"]) { font-size: 2.15rem; } }
+  .formula { @apply overflow-x-auto overflow-y-hidden py-1 leading-[2.4]; }
+
+  /* Values that do not belong to the current inputs are never on screen */
+  .calc-output[data-empty="true"] { visibility: hidden; }
+
+  .reasons li { @apply mt-1.5 max-w-[57ch]; }
+  .reasons strong { @apply mr-2 font-semibold; }
+  div.reasons { @apply mb-2 text-lg leading-snug; }
+  div.reasons p { @apply mt-2 text-base; }
+
+  .readings { @apply mt-5 sm:grid sm:grid-cols-[8rem_minmax(0,1fr)]; }
+  .readings dt { @apply border-t border-line pt-3 text-muted; }
+  .readings dd { @apply pb-3 sm:border-t sm:border-line sm:pt-3; }
+  .reading { @apply font-mono text-xl leading-snug break-all; }
+  .reading-note { @apply mt-1 text-[0.9375rem] text-muted; }
+  .readings dd[data-failed="true"] .reading-note { @apply font-semibold; color: var(--danger); }
+  .readings dd[data-failed="true"] .reading { color: var(--danger); }
+  .copy-row { @apply flex flex-wrap items-center gap-2; }
+
+  .equivalent { @apply mt-2; }
+  .disclosure { @apply mt-3; }
+  .disclosure > summary { @apply w-fit cursor-pointer py-1.5 text-accent; }
+  .long-numbers { @apply mt-1 max-h-56 space-y-3 overflow-auto bg-sunken p-4 font-mono text-sm break-all; }
+  .meta { @apply mt-6 text-sm text-muted; }
+
+  .examples { @apply grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-5; }
+  .examples dt { @apply text-muted; }
+  .examples dd { @apply flex flex-wrap gap-x-5; }
+  .places { @apply mt-4 grid grid-cols-[auto_5rem] items-center justify-start gap-x-4; }
+  .places .field-msg { @apply col-span-2; }
+  .help { @apply mt-4 max-w-[57ch] text-sm leading-relaxed text-muted; }
+
+  /* ------------------------------------------------------------------------
+     Tables
+     ------------------------------------------------------------------------ */
+  .toolbar { @apply flex flex-wrap items-end gap-x-5 gap-y-4; }
+  .toolbar .spin-field { @apply w-24; }
+  .toolbar .segmented input + span { @apply min-h-[2.625rem]; }
+  .toolbar .btn { @apply min-h-11; }
+  .toolbar-actions { @apply flex flex-wrap gap-2 sm:ml-auto; }
+
+  .data-table { @apply w-full border-collapse tabular-nums; }
+  .data-table th { @apply border-b px-2 py-2 text-left text-sm font-semibold; border-color: var(--control); }
+  .data-table td { @apply border-b border-line px-2 py-2 align-top whitespace-nowrap; }
+  .data-table th:first-child, .data-table td:first-child { @apply pl-0; }
+
+  /* Textbook block: ruled like a printed coefficient table */
+  .cg-block { @apply border-y py-1 pr-1; border-color: var(--control); }
+  .cg-block caption { @apply px-3 pt-2 pb-1 text-left; }
+  .cg-block table { @apply border-collapse tabular-nums; }
+  .cg-block th { @apply border-b border-line px-3 py-2 text-center text-sm font-medium; }
+  .cg-block td { @apply px-3 py-2 text-center whitespace-nowrap; }
+  .cg-block td.m { @apply font-mono text-sm text-muted; }
   .cg-block th.sep, .cg-block td.sep { @apply border-r border-line; }
 
-  /* Text keeps a readable measure; equations may use the full card width */
-  .prose-theory { @apply leading-relaxed text-[0.95rem]; }
-  .prose-theory p { @apply my-3 max-w-prose text-ink/90; }
-  .prose-theory h3 { @apply mt-8 mb-2 text-lg font-semibold first:mt-0; }
-  .prose-theory ul { @apply my-3 max-w-prose list-disc space-y-1 pl-5; }
+  .state-group { @apply w-full border-t border-line pt-4 pb-2; }
+  .state-group h3 { @apply mb-2 text-lg; }
+
+  .demos { @apply mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-2 lg:gap-16; }
+  @media (min-width: 64rem) { .demos .block + .block { margin-top: 0; border-top: 0; padding-top: 0; } }
+
+  /* Text keeps a readable measure; equations may use the full width */
+  .prose-theory { @apply max-w-4xl leading-relaxed; }
+  .prose-theory p { @apply my-3 max-w-[57ch]; }
+  .prose-theory h2 { @apply mt-10 mb-3 scroll-mt-4 first:mt-0; }
+  .prose-theory ul { @apply my-3 max-w-[57ch] list-disc space-y-1 pl-5; }
   .prose-theory .eq { @apply my-3 overflow-x-auto overflow-y-hidden py-1; }
 }
 
 /* KaTeX: inherit ink color and keep long formulas scrollable instead of overflowing */
 .katex { color: inherit; }
 .katex-display { margin: 0.5em 0; overflow-x: auto; overflow-y: hidden; padding: 0.15em 0; }
+.prose-theory .katex-display > .katex { text-align: left; }
 
 /* Benchmark chart: crosshair only on the hovered or focused column */
 .bench-crosshair { opacity: 0; }
@@ -199,11 +313,21 @@
 .chart-pt .chart-dot { transition: r 120ms ease; }
 .chart-pt:hover .chart-dot,
 .chart-pt:focus-visible .chart-dot { r: 6.5; }
-.chart-pt:focus-visible .chart-dot { stroke: var(--accent); stroke-width: 2.5; }
+.chart-pt:focus-visible .chart-dot { stroke: var(--ink); stroke-width: 2.5; }
 .chart-tooltip {
-  @apply pointer-events-none absolute z-10 min-w-40 rounded-lg border border-line bg-panel px-3 py-2 text-xs shadow-lg;
+  @apply pointer-events-none absolute z-10 min-w-44 rounded border bg-surface px-3 py-2 text-sm;
+  border-color: var(--control);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+}
+
+/* Windows high contrast replaces the colors above, so state needs real borders */
+@media (forced-colors: active) {
+  .segmented input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .tab { border-bottom-color: Canvas; }
+  .tab[aria-selected="true"] { border-bottom-color: Highlight; }
+  .field-input[data-warn="true"], .field-input[aria-invalid="true"] { border-width: 3px; }
+  .progress > div { background: Highlight; }
 }

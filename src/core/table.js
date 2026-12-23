@@ -3,7 +3,7 @@
 
 import { cgExact } from "./cg.js";
 import { mPairs, spinToString } from "./spin.js";
-import { formatExact, toDecimal, toLatex, spinLatex } from "./format.js";
+import { formatExact, decimalForm, toLatex, spinLatex } from "./format.js";
 
 // [from, from-2, ..., to]
 const descending = (from, to) => {
@@ -89,7 +89,7 @@ export const tableToCsv = (table, digits = 20) => {
   const j1 = spinToString(table.tj1), j2 = spinToString(table.tj2);
   const lines = flattenTable(table).map(({ tm1, tm2, tJ, tM, value }) =>
     [j1, spinToString(tm1), j2, spinToString(tm2), spinToString(tJ), spinToString(tM),
-      value.sign, value.p, value.q, csvQuote(formatExact(value, Infinity)), toDecimal(value, digits)].join(","));
+      value.sign, value.p, value.q, csvQuote(formatExact(value, Infinity)), decimalForm(value, digits).text].join(","));
   return [CSV_HEADER, ...lines].join("\n") + "\n";
 };
 

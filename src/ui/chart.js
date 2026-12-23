@@ -2,7 +2,7 @@
 // Colors come from CSS variables, so the chart follows the theme without redrawing.
 // Scale math lives in core/logScale.js.
 
-import { h } from "./dom.js";
+import { h, rootScale } from "./dom.js";
 import { logMap, decadeBounds, decadeTicks, oneTwoFiveTicks, powerLabel, pointKind, sci } from "../core/logScale.js";
 
 const MARGIN = { top: 24, right: 16, bottom: 40, left: 56 };
@@ -35,7 +35,7 @@ const pointY = (row, s) => {
 };
 
 const text = (x, y, content, attrs = "") =>
-  `<text x="${x}" y="${y}" font-size="11" fill="var(--faint)" ${attrs}>${content}</text>`;
+  `<text x="${x}" y="${y}" font-size="12" ${attrs.includes("fill=") ? "" : 'fill="var(--faint)"'} ${attrs}>${content}</text>`;
 
 const yGrid = (s) =>
   decadeTicks(s.yLo, s.yHi, s.height < 300 ? 6 : 9).map((e) => {
@@ -83,12 +83,12 @@ const seriesPath = (rows, s) => {
 };
 
 const markerFill = (kind) =>
-  kind === "zero" ? "var(--panel)" : kind === "overflow" ? "var(--danger-line)" : "var(--chart-series)";
+  kind === "zero" ? "var(--surface)" : kind === "overflow" ? "var(--danger-line)" : "var(--chart-series)";
 
 // Each point: a 24px transparent hit area plus a ringed 9px marker
 const point = (row, i, s) => {
   const x = s.x(row.j).toFixed(1), y = pointY(row, s).toFixed(1), kind = pointKind(row.absError);
-  const stroke = kind === "zero" ? 'stroke="var(--chart-series)" stroke-width="2"' : 'stroke="var(--panel)" stroke-width="2"';
+  const stroke = kind === "zero" ? 'stroke="var(--chart-series)" stroke-width="2"' : 'stroke="var(--surface)" stroke-width="2"';
   return `<g class="chart-pt" tabindex="0" role="img" data-i="${i}" data-x="${x}" data-y="${y}" ` +
     `aria-label="j = ${row.j}: error ${sci(row.absError)}" style="cursor:default;outline:none">` +
     `<circle cx="${x}" cy="${y}" r="12" fill="transparent" />` +
@@ -97,7 +97,7 @@ const point = (row, i, s) => {
 
 const svgMarkup = (rows, xDomain, width) => {
   const s = buildScales(rows, xDomain, width);
-  return `<svg width="${s.width}" height="${s.height}" viewBox="0 0 ${s.width} ${s.height}" class="block select-none" ` +
+  return `<svg width="100%" viewBox="0 0 ${s.width} ${s.height}" class="block select-none" ` +
     `role="img" aria-label="Absolute error of the float result against j, log-log scale">` +
     meaninglessZone(s) + yGrid(s) + epsilonLine(s) + xAxis(s, xDomain) +
     text(MARGIN.left, 12, "|float − exact|", 'fill="var(--muted)"') +
@@ -116,7 +116,7 @@ const tooltipRows = (row) => [
 ];
 
 const placeTooltip = (tooltip, target, container) => {
-  const x = Number(target.dataset.x), y = Number(target.dataset.y);
+  const x = Number(target.dataset.x) * rootScale(), y = Number(target.dataset.y) * rootScale();
   const maxLeft = container.clientWidth - tooltip.offsetWidth - 4;
   tooltip.style.left = `${Math.max(4, Math.min(x + 14, maxLeft))}px`;
   tooltip.style.top = `${Math.max(0, y - tooltip.offsetHeight - 10)}px`;
@@ -144,7 +144,8 @@ export const createErrorChart = (container) => {
   const draw = () => {
     const width = container.clientWidth;
     if (!width) return; // hidden tab; the ResizeObserver redraws when shown
-    container.innerHTML = svgMarkup(rows, xDomain, width);
+    // Drawn at 16px-root size and scaled, so labels grow with the page's type
+    container.innerHTML = svgMarkup(rows, xDomain, width / rootScale());
     container.append(tooltip);
   };
 

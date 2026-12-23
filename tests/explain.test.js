@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { cgExact } from "../src/core/cg.js";
-import { explainZero } from "../src/core/explain.js";
+import { selectionRule } from "../src/core/spin.js";
+import { explainZero, brokenRules } from "../src/core/explain.js";
 
 const explain = (...t) => explainZero(t, cgExact(...t));
 
@@ -18,6 +19,26 @@ describe("explainZero", () => {
 
   it("explains the triangle rule with the actual numbers", () => {
     expect(explain(2, 0, 2, 0, 6, 0).detail).toContain("j₁ + j₂ = 2, J = 3");
+  });
+
+  it("separates a wrong step from a value out of range", () => {
+    expect(explain(2, 1, 2, 0, 4, 1).title).toBe("m₁ has the wrong step");
+    expect(explain(2, 1, 2, 0, 4, 1).detail).toContain("−1, 0, 1");
+    expect(explain(2, 4, 2, 0, 4, 4).title).toBe("m₁ out of range");
+  });
+
+  it("lists every broken rule, an impossible J first", () => {
+    const { reasons } = explain(2, 0, 2, 0, 3, 4); // 1 x 1 -> J = 3/2, M = 2
+    expect(reasons.map((r) => r.title)).toEqual(["J has the wrong step", "M has the wrong step", "m₁ + m₂ ≠ M"]);
+    expect(reasons[0].detail).toContain("J = 0, 1, 2");
+  });
+
+  it("agrees with selectionRule on what is broken", () => {
+    for (let n = 0; n < 6 ** 4; n++) {
+      const d = (i) => Math.floor(n / 6 ** i) % 6;
+      const t = [d(0), d(1) - 2, d(2), 1, d(3), d(1) - 1];
+      expect(brokenRules(t).length > 0, t.join()).toBe(selectionRule(...t) !== null);
+    }
   });
 
   it("explains the parity zero <1 0 1 0 | 1 0>", () => {

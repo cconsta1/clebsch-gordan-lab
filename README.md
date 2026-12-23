@@ -13,14 +13,18 @@ only). Everything runs client-side; there is no backend. There are two exact eng
 
 The site:
 
-- **Calculator**, with a switch between two calculators:
-  - *Clebsch–Gordan*: ⟨j₁ m₁ j₂ m₂ | J M⟩ as an exact surd (KaTeX), a truncated decimal to 1–100
-    digits, the naive float value for comparison, and the reason whenever the result is zero. Copy as
-    LaTeX (`\sqrt{\frac{a}{b}}` or `\sqrt{a/b}`) or decimal. It uses the prime-factorisation engine up
-    to j = 3000 and the reference engine above that (up to 5000).
-  - *Wigner 3j*: (j₁ j₂ j₃; m₁ m₂ m₃) in n√s/q form, the decimal, the double (six roundings at most),
-    zero reasons, copy as `\frac{n}{q}\sqrt{s}` or `\sqrt{p/q}`, and a toggle showing the equivalent
-    CG coefficient. j is capped at 3000 because of the factorial table size.
+- **Calculator**, with a switch between two notations. Switching carries the values across
+  (j₃ = J, m₃ = −M), so the same coupling appears in the other form.
+  - *Clebsch–Gordan*: ⟨j₁ m₁ j₂ m₂ | J M⟩ as an exact surd (KaTeX). It uses the prime-factorisation
+    engine up to j = 3000 and the reference engine above that (up to 5000).
+  - *Wigner 3j*: (j₁ j₂ j₃; m₁ m₂ m₃) in n√s/q form, the double (six roundings at most), and an option
+    to show the equivalent CG coefficient. j is capped at 3000 because of the factorial table size.
+  - Both show a truncated decimal to 1–100 places (in scientific form when every place would be 0),
+    the naive float with its error and number of correct digits, every reason for a zero, and the
+    Racah sum behind the value ("Why this value?").
+  - Copy the whole equation or only the value as LaTeX, or the decimal.
+  - Inputs accept `3/2`, `1.5`, `1½` and a pasted `−`. The arrow keys step a value by 1, or by ½ with
+    Shift.
 - **Full table**: every coefficient for j₁ ⊗ j₂, grouped by M (textbook blocks) or by J
   (state expansions). Export as CSV or LaTeX.
 - **Precision lab**:
@@ -45,7 +49,7 @@ A static, fully client-side site: no backend, no database, no environment variab
 | Styling | [Tailwind CSS](https://tailwindcss.com) v4 | Via `@tailwindcss/vite`; light and dark themes from CSS variables |
 | Math display | [KaTeX](https://katex.org) | Rendering formulas only, never for computing |
 | Charts | Hand-written SVG | No chart library |
-| Tests | [Vitest](https://vitest.dev) 5 | 133 tests; plus a SymPy fixture generator in Python (optional) |
+| Tests | [Vitest](https://vitest.dev) 5 | 151 tests; plus a SymPy fixture generator in Python (optional) |
 | Runtime requirement | Node.js ≥ 22.12 | Set in `package.json` `engines` |
 | Hosting | Vercel (or GitHub Pages) | Any static host works: it's just `dist/` |
 
@@ -72,7 +76,7 @@ npm test           # run once
 npm run test:watch # re-run on save
 ```
 
-The suite has 133 tests in `tests/` (plus one skipped placeholder for the paper's j = 50,000 symbol,
+The suite has 151 tests in `tests/` (plus one skipped placeholder for the paper's j = 50,000 symbol,
 which needed 19 GB in C):
 
 | File | What it checks |
@@ -85,6 +89,7 @@ which needed 19 GB in C):
 | `wigxj/cgAgreement.test.js` | `cgjjExact` equals the reference `cgExact` exactly: all 91,125 cases with j ≤ 4 (zeros included) and 300 random ones up to j = 100 |
 | `wigxj/symmetry.test.js` | Column permutations, m → −m, orthogonality |
 | `wigxj/modules.test.js`, `result.test.js`, `bench.test.js` | Sieve, factorisation, the factorial table (against Legendre's formula), tuple operations, overflow-free `toDouble`, zero reasons, the benchmark core |
+| `floatCheck.test.js`, `racahSteps.test.js` | The float error and correct-digit count against the exact value; the Racah steps shown under "Why this value?" |
 | `format`, `parse`, `explain`, `table`, `coupling`, `precision`, `urlState`, `jobs` | The pure modules the UI is built on |
 
 Run `npm test` after any refactor of `src/core/`. `reference.test.js` and `wigxj/cgAgreement.test.js`
@@ -204,6 +209,8 @@ src/
     coupling.js    exchangePhase, twoNucleonStates, twoElectronTerms (reference section 7)
     precision.js   precision series (reference precisionDemo)
     explain.js     why a coefficient is zero, and which fields caused it
+    floatCheck.js  error and correct digits of a float, measured against the exact value
+    racahSteps.js  the terms of the Racah sum, for "Why this value?"
     parse.js       strict input validation for the UI
     table.js       full table, grouping, CSV and LaTeX export
     logScale.js    log-axis math for the chart
@@ -228,7 +235,9 @@ src/
     cg.worker.js   Web Worker entry: messaging only
     client.js      promise wrapper; starting a job cancels the previous one
   ui/              DOM code, one file per feature
-    calculator.js  threej.js  calcMode.js  table.js + tableRender.js  coupling.js
+    coefficientForm.js             shared form logic for the two calculators
+    calculator.js  threej.js       what differs between Clebsch–Gordan and 3j
+    calcMode.js    table.js + tableRender.js  coupling.js
     precision.js + chart.js  benchmark.js + benchChart.js + primeBars.js
     dom.js  tex.js  status.js  tabs.js  theme.js  urlSync.js
   main.js          wires features to tabs, theme and URL
@@ -262,11 +271,12 @@ reference/*.pdf    papers for local reading; ignored by git, not redistributed
 - **Workers.** Each feature (calculator, table, precision, each coupling demo) has its own
   worker, so a long table build never blocks the calculator. A BigInt loop can't be interrupted, so
   Cancel (or `Esc`) terminates the worker; a fresh one starts on the next request.
-- **Size limits** live in `src/core/limits.js`. Above the warning size the app asks before
-  computing; a single coefficient at j = 4000 takes about 2 s, and a full table at
-  j₁ = j₂ = 40 about 3.5 s.
+- **Size limits** live in `src/core/limits.js`. The app asks before computing a CG coefficient
+  above j = 3000 (j = 5000 takes roughly 10 s) or a full table above j = 15 (j₁ = j₂ = 40 takes about
+  3.5 s).
 - **Shareable URLs.** Inputs are written to the query string, e.g.
   `?tab=table&t.j1=3/2&t.j2=1`. Only values that differ from the defaults appear.
+  Examples, tab changes and notation changes add a history entry, so Back undoes them.
 - **Float values at large j depend on the engine.** The naive float result at large j is
   pure rounding noise, and it differs between Node and Chrome (their `Math.log` differs in the
   last bit). This is why `reference.test.js` compares floats in Node only. The exact results are

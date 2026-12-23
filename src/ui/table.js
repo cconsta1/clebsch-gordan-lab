@@ -1,6 +1,6 @@
 // Feature 2: the full coupling table for j1 x j2, with CSV and LaTeX export.
 
-import { $, h, debounce, setFieldMessage, downloadText, radioValue, setRadio } from "./dom.js";
+import { $, h, debounce, showGroupErrors, downloadText, radioValue, setRadio } from "./dom.js";
 import { createStatus } from "./status.js";
 import { saveSection } from "./urlSync.js";
 import { blockHtml, stateGroupHtml, groupLabel } from "./tableRender.js";
@@ -13,9 +13,12 @@ import { TABLE_WARN_J, TABLE_MAX_J, TABLE_KATEX_MAX_CELLS, TABLE_ALL_BLOCKS_MAX_
 
 const SPEC = { nonNegative: true, maxJ: TABLE_MAX_J };
 const SPECS = { j1: SPEC, j2: SPEC };
+const NAMES = { j1: "j₁", j2: "j₂" };
+const INCOMPLETE_DELAY_MS = 700;
 
 const getView = () => ({
   form: $("#table-form"),
+  message: $("#table-msg"),
   csv: $("#table-csv"),
   latex: $("#table-latex"),
   pickerRow: $("#table-picker-row"),
@@ -37,10 +40,6 @@ const fillForm = (form, values) => {
   setRadio(form, "view", values.view);
 };
 
-const showFieldErrors = (form, errors) => {
-  for (const name of ["j1", "j2"]) setFieldMessage(form.elements[name], errors[name], errors[name] ? "error" : "");
-};
-
 const isSameTable = (table, tj1, tj2) => table && table.tj1 === tj1 && table.tj2 === tj2;
 
 const fileStem = (table) =>
@@ -49,7 +48,7 @@ const fileStem = (table) =>
 const summaryText = (table, cells) => {
   const Jmax = table.tj1 + table.tj2, Jmin = Math.abs(table.tj1 - table.tj2);
   return `${spinText(table.tj1)} ⊗ ${spinText(table.tj2)}: J = ${spinText(Jmin)} … ${spinText(Jmax)}, ` +
-    `${cells.toLocaleString()} coefficients in ${table.blocks.length} blocks. Hover a value for its decimal.`;
+    `${cells.toLocaleString("en")} coefficients in ${table.blocks.length} blocks. Hover over a value for its decimal.`;
 };
 
 // Groups for the current view: textbook M blocks, or |J M> expansions per J
@@ -79,8 +78,10 @@ export const initTable = (initial) => {
     view.latex.disabled = !enabled;
   };
 
+  // A table for other j values than the ones typed is hidden, not dimmed
   const setStale = (stale) => {
-    view.output.style.opacity = stale ? "0.4" : "1";
+    for (const el of [view.output, view.summary]) el.hidden = stale;
+    if (stale) view.pickerRow.hidden = true;
     setExportsEnabled(!stale && table !== null);
   };
 
@@ -100,16 +101,17 @@ export const initTable = (initial) => {
   };
 
   const showFailure = (err) => {
-    if (isCancelled(err)) view.status.info("Build cancelled.");
-    else view.status.error(`Build failed: ${err.message}`);
+    setStale(true);
+    if (isCancelled(err)) view.status.info("Build cancelled.", { label: "Build table", onClick: () => update({ force: true }) });
+    else view.status.error(`Could not build the table: ${err.message}`);
   };
 
   const build = (tj1, tj2) => {
     const id = ++requestId;
     const cancel = () => client.cancel();
-    setStale(true);
-    view.status.busy("Building table…", cancel);
-    client.run("table", { tj1, tj2 }, (done, total) => id === requestId && view.status.progress(done, total, "M blocks", cancel))
+    setExportsEnabled(false);
+    view.status.busy("Building table", cancel, () => setStale(true));
+    client.run("table", { tj1, tj2 }, (done, total) => id === requestId && view.status.progress(done, total, "Building M blocks", cancel))
       .then((result) => {
         if (id !== requestId) return;
         table = result;
@@ -131,12 +133,15 @@ export const initTable = (initial) => {
       { label: "Build table", onClick: () => update({ force: true }) });
   };
 
-  const update = ({ force = false } = {}) => {
+  const update = ({ force = false, settled = force } = {}) => {
+    debouncedUpdate.cancel();
+    settledUpdate.cancel();
     started = true;
     const raw = readForm(view.form);
     saveSection("table", raw);
     const parsed = parseFields(raw, SPECS);
-    showFieldErrors(view.form, parsed.errors);
+    if (parsed.incomplete && !settled) return settledUpdate();
+    showGroupErrors(view.message, view.form, parsed.errors, NAMES);
     if (!parsed.ok) return showInvalid();
     const { j1: tj1, j2: tj2 } = parsed.values;
     if (isSameTable(table, tj1, tj2) && !client.isBusy()) return rerender();
@@ -166,7 +171,8 @@ export const initTable = (initial) => {
       .catch((err) => isCancelled(err) || view.status.error(`Export failed: ${err.message}`));
   };
 
-  const debouncedUpdate = debounce(update, 200);
+  const debouncedUpdate = debounce(() => update(), 200);
+  const settledUpdate = debounce(() => update({ settled: true }), INCOMPLETE_DELAY_MS);
 
   view.form.addEventListener("input", (event) => (event.target.name === "view" ? update() : debouncedUpdate()));
   view.form.addEventListener("keydown", (event) => {
@@ -182,7 +188,12 @@ export const initTable = (initial) => {
   fillForm(view.form, initial);
 
   return {
-    onShow: () => started || update(),
+    onShow: () => started || update({ settled: true }),
     cancel: () => client.cancel(),
+    restore: (values) => {
+      stopPending();
+      fillForm(view.form, values);
+      started = false;
+    },
   };
 };

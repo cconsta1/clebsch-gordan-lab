@@ -48,6 +48,26 @@ const log10Big = (n) => {
 export const approxNumber = (r) =>
   r.sign === 0 ? 0 : r.sign * 10 ** ((log10Big(r.p) - log10Big(r.q)) / 2);
 
+// First `digits` significant digits, truncated, as { mantissa, exponent }:
+// 3.3167e-36 -> { mantissa: "3.3167", exponent: -36 }. Only for nonzero |value| <= 1.
+const significantDigits = (r, digits) => {
+  // The estimate from log10 can be off by one next to a power of ten
+  for (let e = Math.floor((log10Big(r.p) - log10Big(r.q)) / 2) - 1; ; e++) {
+    const places = digits - 1 - e;
+    const x = isqrt((r.p * 10n ** BigInt(2 * places)) / r.q).toString();
+    if (x.length === digits) return { mantissa: digits === 1 ? x : `${x[0]}.${x.slice(1)}`, exponent: e };
+  }
+};
+
+// The decimal to show for `digits` places. A nonzero value whose shown places would
+// all be 0 switches to scientific form, so it can never be mistaken for a zero.
+export const decimalForm = (r, digits = 20) => {
+  const text = toDecimal(r, digits);
+  if (r.sign === 0 || /[1-9]/.test(text)) return { text, firstPlace: null };
+  const { mantissa, exponent } = significantDigits(r, digits);
+  return { text: `${signPrefix(r)}${mantissa}e${exponent}`, firstPlace: -exponent };
+};
+
 // ---------------------------------------------------------------------------
 // LaTeX
 // style "frac":   -\sqrt{\frac{2}{3}}

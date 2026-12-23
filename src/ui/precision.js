@@ -23,7 +23,7 @@ const formatMs = (ms) => (ms < 1 ? "< 1 ms" : `${ms.toFixed(0)} ms`);
 const errorCell = (absError) => {
   if (absError === 0) return h("td", { class: "text-muted" }, ["0 (exact match)"]);
   const cell = h("td", { class: "whitespace-nowrap tabular-nums" }, [sci(absError)]);
-  if (!(absError <= 1)) cell.append(h("span", { class: "ml-2 text-xs font-medium text-danger" }, ["✕ meaningless"]));
+  if (!(absError <= 1)) cell.append(h("span", { class: "ml-2 font-medium text-danger" }, ["meaningless"]));
   return cell;
 };
 
@@ -31,8 +31,8 @@ const rowElement = (row) =>
   h("tr", {}, [
     h("td", { class: "tabular-nums" }, [String(row.j)]),
     h("td", { class: "tabular-nums text-muted" }, [String(row.m)]),
-    h("td", { class: "font-mono text-xs" }, [row.exactDecimal]),
-    h("td", { class: "font-mono text-xs" }, [row.float.toPrecision(17)]),
+    h("td", { class: "font-mono" }, [row.exactDecimal]),
+    h("td", { class: "font-mono" }, [row.float.toPrecision(17)]),
     errorCell(row.absError),
     h("td", { class: "tabular-nums text-muted" }, [formatMs(row.ms)]),
   ]);
@@ -44,8 +44,8 @@ export const initPrecision = (initial) => {
   let started = false;
 
   const showFailure = (err) => {
-    if (isCancelled(err)) view.status.info("Run cancelled. Rows computed so far are kept.");
-    else view.status.error(`Run failed: ${err.message}`);
+    if (isCancelled(err)) view.status.info("Cancelled. The rows computed so far are kept.");
+    else view.status.error(`Comparison failed: ${err.message}`);
   };
 
   const readExtra = () => {
@@ -67,13 +67,13 @@ export const initPrecision = (initial) => {
     const cancel = () => client.cancel();
     view.rows.replaceChildren();
     view.chart.render(rows, xDomain);
-    view.status.busy("Computing…", cancel);
+    view.status.busy("Computing", cancel);
     const onRow = (done, total, row) => {
       if (id !== requestId || !row) return;
       rows.push(row);
       view.rows.append(rowElement(row));
       view.chart.render(rows, xDomain);
-      view.status.progress(done, total, "j values", cancel);
+      view.status.progress(done, total, "Comparing j values", cancel);
     };
     client.run("precision", { js }, onRow)
       .then(() => id === requestId && view.status.clear())
@@ -90,5 +90,10 @@ export const initPrecision = (initial) => {
   return {
     onShow: () => started || run(),
     cancel: () => client.cancel(),
+    restore: ({ extra }) => {
+      if (view.extra.value === extra) return;
+      view.extra.value = extra;
+      started = false;
+    },
   };
 };

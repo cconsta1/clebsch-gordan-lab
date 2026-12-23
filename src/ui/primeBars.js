@@ -8,7 +8,7 @@ const SLOT = 44;
 const LEFT = 112;
 
 const text = (x, y, content, attrs = "") =>
-  `<text x="${x}" y="${y}" font-size="11" fill="var(--muted)" ${attrs}>${content}</text>`;
+  `<text x="${x}" y="${y}" font-size="12" ${attrs.includes("fill=") ? "" : 'fill="var(--muted)"'} ${attrs}>${content}</text>`;
 
 // Column with a 4px rounded top, square at the baseline
 const barPath = (x, baseline, height) => {
@@ -40,7 +40,7 @@ export const primeBarsSvg = (primes, rows) => {
   const unit = (ROW_HEIGHT - 26) / max;
   const width = LEFT + primes.length * SLOT + 8;
   const height = rows.length * ROW_HEIGHT + 24;
-  return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" class="block max-w-full h-auto" role="img" ` +
+  return `<svg viewBox="0 0 ${width} ${height}" style="width:${width / 16}rem" class="block max-w-full h-auto" role="img" ` +
     `aria-label="Prime exponents as bars">` +
     rows.map((row, i) => barRow(row, i, primes, unit)).join("") +
     primeLabels(primes, rows.length * ROW_HEIGHT + 16) + text(LEFT - 8, rows.length * ROW_HEIGHT + 16, "prime", 'text-anchor="end" fill="var(--faint)"') +

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { cg, cgExact } from "../src/core/cg.js";
 import {
-  toLatex, toDecimal, toNumber, approxNumber, isHuge, spinLatex, spinText, formatExact, threeJSymbolLatex,
+  toLatex, toDecimal, decimalForm, toNumber, approxNumber, isHuge, spinLatex, spinText, formatExact, threeJSymbolLatex,
 } from "../src/core/format.js";
 
 describe("toLatex", () => {
@@ -32,6 +32,29 @@ describe("toDecimal", () => {
 
   it("pads zero", () => {
     expect(toDecimal(cg(1, 0, 1, 0, 1, 0), 4)).toBe("0.0000");
+  });
+});
+
+describe("decimalForm", () => {
+  it("is the plain decimal when a nonzero digit shows, and for true zeros", () => {
+    expect(decimalForm(cg(1, 0, 1, 0, 0, 0), 3)).toEqual({ text: "-0.577", firstPlace: null });
+    expect(decimalForm(cg(1, 0, 1, 0, 1, 0), 4)).toEqual({ text: "0.0000", firstPlace: null });
+  });
+
+  it("never shows a nonzero value as zeros", () => {
+    // <60 60, 60 -60 | 120 0> = 3.31672522981246...e-36
+    const tiny = cgExact(120, 120, 120, -120, 240, 0);
+    expect(toDecimal(tiny, 20)).toBe("0.00000000000000000000");
+    expect(decimalForm(tiny, 20)).toEqual({ text: "3.3167252298124625566e-36", firstPlace: 36 });
+    expect(decimalForm(tiny, 1).text).toBe("3e-36");
+  });
+
+  it("gets powers of ten right", () => {
+    for (const k of [22n, 23n, 40n]) {
+      const r = { sign: -1, p: 1n, q: 10n ** (2n * k) };
+      expect(decimalForm(r, 3).text).toBe(`-1.00e-${k}`);
+    }
+    expect(decimalForm({ sign: 1, p: 10n ** 60n - 1n, q: 10n ** 120n }, 3).text).toBe("9.99e-31");
   });
 });
 

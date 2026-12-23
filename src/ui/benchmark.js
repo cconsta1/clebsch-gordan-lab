@@ -18,7 +18,7 @@ const rowElement = (r) =>
     h("td", { class: "tabular-nums" }, [formatUs(r.newUs)]),
     h("td", { class: "tabular-nums font-medium" }, [`${r.speedup.toFixed(1)}×`]),
     h("td", { class: "tabular-nums text-muted" }, [`${(r.tableBytes / 1e6).toFixed(1)} MB`]),
-    h("td", {}, [r.agree ? h("span", { class: "text-ok" }, ["✓ yes"]) : h("span", { class: "text-danger" }, ["✕ no"])]),
+    h("td", {}, [r.agree ? "yes" : h("span", { class: "font-medium text-danger" }, ["no"])]),
   ]);
 
 export const initBenchmark = () => {
@@ -34,23 +34,23 @@ export const initBenchmark = () => {
     const rows = [];
     const cancel = () => client.cancel();
     body.replaceChildren();
+    $("#bench-results").hidden = false;
     chart.render(rows, domain);
-    status.busy("Timing…", cancel);
+    status.busy("Timing", cancel);
     const onRow = (done, total, row) => {
       if (id !== requestId || !row) return;
       rows.push(row);
       body.append(rowElement(row));
       chart.render(rows, domain);
-      status.progress(done, total, "j values", cancel);
+      status.progress(done, total, "Timing both methods", cancel);
     };
     client.run("benchmark", { js: BENCH_JS, minMs: BENCH_MIN_MS, maxSamples: BENCH_MAX_SAMPLES }, onRow)
       .then(() => id === requestId && status.clear())
-      .catch((err) => id === requestId && status.info(isCancelled(err) ? "Benchmark cancelled." : `Failed: ${err.message}`));
+      .catch((err) => id === requestId && status.info(isCancelled(err) ? "Benchmark cancelled." : `Benchmark failed: ${err.message}`));
   };
 
   $("#bench-legend").replaceChildren(legend());
   $("#bench-run").addEventListener("click", run);
-  chart.render([], domain);
   return { onShow: () => {}, cancel: () => client.cancel() };
 };
 

@@ -24,10 +24,13 @@ const targetForKey = (tabs, current, key) => {
   return tabs[(tabs.indexOf(current) + step + tabs.length) % tabs.length];
 };
 
-// onChange(name) runs for the initial tab and on every switch
+// onChange(name) runs for the initial tab and whenever the user picks another one.
+// Returns select(name), which switches without calling onChange.
 export const initTabs = (initialName, onChange) => {
   const tabs = $$('[role="tab"]');
+  const named = (name) => $(`[role="tab"][data-tab="${name}"]`) ?? tabs[0];
   const activate = (tab) => {
+    if (tab.getAttribute("aria-selected") === "true") return;
     select(tabs, tab);
     onChange(tab.dataset.tab);
   };
@@ -41,5 +44,6 @@ export const initTabs = (initialName, onChange) => {
       activate(target);
     });
   }
-  activate($(`[role="tab"][data-tab="${initialName}"]`) ?? tabs[0]);
+  activate(named(initialName));
+  return (name) => select(tabs, named(name));
 };

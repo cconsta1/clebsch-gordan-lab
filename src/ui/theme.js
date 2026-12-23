@@ -25,7 +25,9 @@ const isDark = () => document.documentElement.classList.contains("dark");
 
 const apply = (dark, button) => {
   document.documentElement.classList.toggle("dark", dark);
-  button.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  const label = dark ? "Switch to light mode" : "Switch to dark mode";
+  button.setAttribute("aria-label", label);
+  button.title = label;
   window.dispatchEvent(new CustomEvent("themechange"));
 };
 

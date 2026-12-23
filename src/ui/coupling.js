@@ -47,13 +47,10 @@ const selectValue = (select, value, fallback) => {
 // Rendering
 // ---------------------------------------------------------------------------
 
-const phaseBadge = (phase) =>
-  h("span", { class: "chip pointer-events-none" }, [phase === 1 ? "symmetric (+1)" : "antisymmetric (−1)"]);
+const phaseText = (phase) => (phase === 1 ? "symmetric (+1)" : "antisymmetric (−1)");
 
 const allowedMark = (allowed) =>
-  allowed
-    ? h("span", { class: "font-medium text-ok", "aria-label": "allowed" }, ["✓ allowed"])
-    : h("span", { class: "text-faint", "aria-label": "forbidden" }, ["—"]);
+  h("span", { class: allowed ? "font-semibold" : "text-faint" }, [allowed ? "allowed" : "forbidden"]);
 
 const summaryItem = (label, Js) => [
   h("dt", { class: "font-medium text-muted" }, [label]),
@@ -68,7 +65,7 @@ const renderNucleons = (view, result) => {
   view.nucleonRows.replaceChildren(...result.rows.map((row) =>
     h("tr", {}, [
       h("td", { class: "tabular-nums" }, [String(row.J)]),
-      h("td", {}, [phaseBadge(row.phase)]),
+      h("td", {}, [phaseText(row.phase)]),
       h("td", {}, [allowedMark(row.allowedT1)]),
       h("td", {}, [allowedMark(row.allowedT0)]),
     ])));
@@ -88,8 +85,8 @@ const renderElectrons = (view, result) => {
   view.electronRows.replaceChildren(...result.rows.map((row) =>
     h("tr", {}, [
       h("td", { class: "tabular-nums" }, [`${row.L} (${SPECTROSCOPIC_LETTERS[row.L]})`]),
-      h("td", {}, [phaseBadge(row.phase)]),
-      h("td", { class: "tabular-nums" }, [row.allowedS.map((S) => `S = ${S}`).join(", ") || "—"]),
+      h("td", {}, [phaseText(row.phase)]),
+      h("td", { class: "tabular-nums" }, [row.allowedS.map((S) => `S = ${S}`).join(", ") || "none"]),
       termCell(row.labels),
     ])));
 };
@@ -100,15 +97,15 @@ const renderElectrons = (view, result) => {
 
 const runDemo = ({ client, status, type, payload, label, onResult }) => {
   const cancel = () => client.cancel();
-  status.busy(`Computing ${label}…`, cancel);
-  return client.run(type, payload, (done, total) => status.progress(done, total, label, cancel))
+  status.busy(`Computing ${label}`, cancel);
+  return client.run(type, payload, (done, total) => status.progress(done, total, `Computing ${label}`, cancel))
     .then((result) => {
       status.clear();
       onResult(result);
     })
     .catch((err) => {
       if (isCancelled(err)) status.info("Cancelled.");
-      else status.error(`Failed: ${err.message}`);
+      else status.error(`Computation failed: ${err.message}`);
     });
 };
 
@@ -138,12 +135,19 @@ export const initCoupling = (initial) => {
 
   view.nucleonJ.replaceChildren(...nucleonOptions());
   view.electronL.replaceChildren(...electronOptions());
-  selectValue(view.nucleonJ, initial.j, DEFAULT_STATE.coupling.j);
-  selectValue(view.electronL, initial.l, DEFAULT_STATE.coupling.l);
+
+  const restore = (values) => {
+    selectValue(view.nucleonJ, values.j, DEFAULT_STATE.coupling.j);
+    selectValue(view.electronL, values.l, DEFAULT_STATE.coupling.l);
+    started = false;
+  };
+
   view.nucleonJ.addEventListener("change", runNucleons);
   view.electronL.addEventListener("change", runElectrons);
+  restore(initial);
 
   return {
+    restore,
     onShow: () => {
       if (started) return;
       started = true;

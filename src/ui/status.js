@@ -1,22 +1,30 @@
-// A status area for long jobs: large-j warning, spinner with elapsed time,
-// progress bar, errors. One per feature. Returns plain functions (no class).
+// A status area for long jobs: large-j warning, elapsed time, progress bar,
+// errors. One per feature. Returns plain functions (no class).
 
 import { h } from "./dom.js";
 
-const SPINNER_DELAY_MS = 200; // fast jobs never flash a spinner
+const BUSY_DELAY_MS = 200; // fast jobs never flash a status
 
 const formatElapsed = (ms) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
 
-const cancelButton = (onCancel) => {
-  const button = h("button", { type: "button", class: "btn ml-auto py-1 text-xs" }, ["Cancel (Esc)"]);
-  button.addEventListener("click", onCancel);
+const actionButton = (label, onClick, kind = "") => {
+  const button = h("button", { type: "button", class: `btn ${kind}` }, [label]);
+  button.addEventListener("click", onClick);
   return button;
 };
+
+const cancelButton = (onCancel) => actionButton("Cancel (Esc)", onCancel);
 
 export const createStatus = (container) => {
   let timer = null;
   let startedAt = 0;
   let progressView = null; // the live progress row, if one is showing
+
+  // Always present, so screen readers announce what is put into it. Focusable by
+  // script, so focus has somewhere to stay when a clicked button is replaced.
+  container.setAttribute("role", "status");
+  container.tabIndex = -1;
+  container.classList.add("status");
 
   const stopTimer = () => {
     clearInterval(timer);
@@ -26,7 +34,9 @@ export const createStatus = (container) => {
 
   const show = (...nodes) => {
     progressView = null;
+    const hadFocus = container.contains(document.activeElement);
     container.replaceChildren(...nodes);
+    if (hadFocus) container.focus({ preventScroll: true });
   };
 
   const clear = () => {
@@ -36,56 +46,51 @@ export const createStatus = (container) => {
 
   const note = (kind, text, action) => {
     stopTimer();
-    const children = [h("span", {}, [text])];
-    if (action) {
-      const button = h("button", { type: "button", class: "btn btn-primary ml-auto py-1 text-xs" }, [action.label]);
-      button.addEventListener("click", action.onClick);
-      children.push(button);
-    }
-    show(h("div", { class: `note note-${kind} mt-3 flex flex-wrap items-center gap-3`, role: "status" }, children));
+    const children = [h("p", {}, [text])];
+    if (action) children.push(actionButton(action.label, action.onClick, "btn-primary"));
+    show(h("div", { class: `note note-${kind}` }, children));
   };
 
   const busyRow = (label, onCancel) => {
-    const elapsed = h("span", { class: "tabular-nums text-faint" });
-    const row = h("div", { class: "mt-3 flex items-center gap-3 text-sm text-muted", role: "status" }, [
-      h("span", { class: "spinner", "aria-hidden": "true" }), h("span", {}, [label]), elapsed,
-    ]);
+    const elapsed = h("span", { class: "tabular-nums", "aria-hidden": "true" });
+    const row = h("div", { class: "status-row" }, [h("span", {}, [label]), elapsed]);
     if (onCancel) row.append(cancelButton(onCancel));
     return { row, elapsed };
   };
 
-  // Spinner + elapsed time, shown only if the job takes longer than SPINNER_DELAY_MS
-  const busy = (label, onCancel) => {
+  // Label + elapsed time, shown only if the job takes longer than BUSY_DELAY_MS
+  const busy = (label, onCancel, onSlow = () => {}) => {
     stopTimer();
     startedAt = performance.now();
     timer = setTimeout(() => {
       const { row, elapsed } = busyRow(label, onCancel);
       show(row);
+      onSlow();
       timer = setInterval(() => (elapsed.textContent = formatElapsed(performance.now() - startedAt)), 100);
-    }, SPINNER_DELAY_MS);
+    }, BUSY_DELAY_MS);
   };
 
-  const progressRow = (onCancel) => {
-    const text = h("span");
+  const progressRow = (label, onCancel) => {
+    const count = h("span", { class: "tabular-nums", "aria-hidden": "true" });
     const fill = h("div", { style: "width:0%" });
-    const bar = h("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100" }, [fill]);
-    const top = h("div", { class: "flex items-center gap-3 text-sm text-muted" }, [text]);
+    const bar = h("div", { class: "progress", role: "progressbar", "aria-label": label, "aria-valuemin": "0", "aria-valuemax": "100" }, [fill]);
+    const top = h("div", { class: "status-row" }, [h("span", {}, [label]), count]);
     if (onCancel) top.append(cancelButton(onCancel));
-    return { root: h("div", { class: "mt-3 space-y-2" }, [top, bar]), text, bar, fill };
+    return { root: h("div", { class: "space-y-2" }, [top, bar]), count, bar, fill };
   };
 
   // Built once per job and updated in place, so the Cancel button stays clickable.
-  // Call busy() first; like the spinner, the bar only appears for slow jobs.
+  // Call busy() first; like the elapsed time, the bar only appears for slow jobs.
   const progress = (done, total, label, onCancel) => {
-    if (!progressView && performance.now() - startedAt < SPINNER_DELAY_MS) return;
+    if (!progressView && performance.now() - startedAt < BUSY_DELAY_MS) return;
     if (!progressView) {
       stopTimer();
-      const view = progressRow(onCancel);
+      const view = progressRow(label, onCancel);
       show(view.root);
       progressView = view;
     }
     const pct = total ? Math.round((100 * done) / total) : 0;
-    progressView.text.textContent = `${label} ${done} / ${total}`;
+    progressView.count.textContent = `${done} / ${total}`;
     progressView.fill.style.width = `${pct}%`;
     progressView.bar.setAttribute("aria-valuenow", String(pct));
   };
@@ -95,7 +100,7 @@ export const createStatus = (container) => {
     busy,
     progress,
     warn: (text, action) => note("warn", text, action),
-    error: (text) => note("danger", text),
-    info: (text) => note("info", text),
+    error: (text, action) => note("danger", text, action),
+    info: (text, action) => note("info", text, action),
   };
 };

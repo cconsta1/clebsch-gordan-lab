@@ -23,8 +23,10 @@ const cellHtml = (value, useTex) => {
 const spinLabel = (name, t, useTex) =>
   useTex ? texToHtml(`${name} = ${spinLatex(t)}`) : `${name} = ${spinText(t)}`;
 
+const symbol = (tex, plain, useTex) => (useTex ? texToHtml(tex) : plain);
+
 const headerHtml = (Js, useTex) =>
-  `<thead><tr><th>m₁</th><th class="sep">m₂</th>` +
+  `<thead><tr><th>${symbol("m_1", "m₁", useTex)}</th><th class="sep">${symbol("m_2", "m₂", useTex)}</th>` +
   Js.map((tJ) => `<th>${spinLabel("J", tJ, useTex)}</th>`).join("") + `</tr></thead>`;
 
 const rowHtml = ({ tm1, tm2, values }, useTex) =>
@@ -48,12 +50,12 @@ const expansionText = (tJ, tM, terms) =>
 
 const stateHtml = ({ tM, terms }, tJ, useTex) =>
   `<div class="overflow-x-auto py-0.5">` +
-  (useTex ? texToHtml(stateExpansionLatex(tJ, tM, terms)) : `<span class="font-mono text-xs">${expansionText(tJ, tM, terms)}</span>`) +
+  (useTex ? texToHtml(stateExpansionLatex(tJ, tM, terms)) : `<span class="font-mono text-sm">${expansionText(tJ, tM, terms)}</span>`) +
   `</div>`;
 
 // All |J M> states for one J
 export const stateGroupHtml = ({ tJ, states }, useTex) =>
-  `<section class="card w-full !p-4"><h3 class="mb-2 text-base font-semibold">${spinLabel("J", tJ, useTex)}</h3>` +
+  `<section class="state-group"><h3>${spinLabel("J", tJ, useTex)}</h3>` +
   states.map((state) => stateHtml(state, tJ, useTex)).join("") + `</section>`;
 
 export const groupLabel = (group, mode) =>

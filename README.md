@@ -1,5 +1,7 @@
 # Clebsch–Gordan Lab
 
+**Live: [clebsch-gordan-lab.vercel.app](https://clebsch-gordan-lab.vercel.app)**
+
 Exact Clebsch–Gordan coefficients and Wigner 3j symbols in the browser, library-free (BigInt
 only). Everything runs client-side; there is no backend. There are two exact engines:
 
@@ -36,23 +38,6 @@ The site:
 - **Theory**: the Racah formula, selection rules, symmetry relations, 3j symbols, the
   Condon–Shortley convention, and references.
 
-## Tech stack
-
-A static, fully client-side site: no backend, no database, no environment variables.
-
-| Part | What is used | Notes |
-|---|---|---|
-| Language | Vanilla JavaScript (ES modules) | No TypeScript, no UI framework; arrow functions and small modules |
-| Math core | Plain JavaScript + `BigInt` | Library-free; `src/core/` has no dependencies at all |
-| Background work | Web Workers | Heavy computations run off the main thread |
-| Build tool / dev server | [Vite](https://vite.dev) 8 | `npm run dev`, `npm run build` → static files in `dist/` |
-| Styling | [Tailwind CSS](https://tailwindcss.com) v4 | Via `@tailwindcss/vite`; light and dark themes from CSS variables |
-| Math display | [KaTeX](https://katex.org) | Rendering formulas only, never for computing |
-| Charts | Hand-written SVG | No chart library |
-| Tests | [Vitest](https://vitest.dev) 5 | 151 tests; plus a SymPy fixture generator in Python (optional) |
-| Runtime requirement | Node.js ≥ 22.12 | Set in `package.json` `engines` |
-| Hosting | Vercel (or GitHub Pages) | Any static host works: it's just `dist/` |
-
 ## Run it
 
 Requires Node 22.12 or newer (Vitest 5 needs it; developed on Node 22.20).
@@ -76,24 +61,16 @@ npm test           # run once
 npm run test:watch # re-run on save
 ```
 
-The suite has 151 tests in `tests/` (plus one skipped placeholder for the paper's j = 50,000 symbol,
-which needed 19 GB in C):
+The suite has 151 tests. They check:
 
-| File | What it checks |
-|---|---|
-| `cg.test.js` | Port of `runTests()`: textbook values, completeness, exchange and reflection symmetry, float agreement, orthogonality (the same 27,881 checks as the reference), plus the Condon–Shortley sign rule |
-| `reference.test.js` | Loads `reference/cg.js` and asserts the port gives **identical** results: the same `{sign, p, q}` for every case with j ≤ 4 and every precision-demo case up to j = 500, bit-identical `cgFloat`, and the same `parseSpin` quirks |
-| `wigxj/paper.test.js` | The paper's 3j values (Table II) and −1/√10, each within 6 machine epsilons of the exact value |
-| `wigxj/tableI.test.js` | The paper's Table I, stage by stage: term tuples, common factor (1,2,1,1), reduced terms, integers 1/−64/36, sum −27, the Δ root, 1/630. Plus a 3j symbol traced the same way |
-| `wigxj/fixture.test.js` | Exact agreement with SymPy on 4,761 symbols (all with 2j ≤ 8, 300 random up to 2j = 200, 10 around 2j = 1000), and the 6ε bound on every one |
-| `wigxj/cgAgreement.test.js` | `cgjjExact` equals the reference `cgExact` exactly: all 91,125 cases with j ≤ 4 (zeros included) and 300 random ones up to j = 100 |
-| `wigxj/symmetry.test.js` | Column permutations, m → −m, orthogonality |
-| `wigxj/modules.test.js`, `result.test.js`, `bench.test.js` | Sieve, factorisation, the factorial table (against Legendre's formula), tuple operations, overflow-free `toDouble`, zero reasons, the benchmark core |
-| `floatCheck.test.js`, `racahSteps.test.js` | The float error and correct-digit count against the exact value; the Racah steps shown under "Why this value?" |
-| `format`, `parse`, `explain`, `table`, `coupling`, `precision`, `urlState`, `jobs` | The pure modules the UI is built on |
+- textbook values, orthogonality, completeness and symmetry relations;
+- that the two engines give identical results: all 91,125 coefficients with j ≤ 4, and 300 random
+  ones up to j = 100;
+- exact agreement with SymPy on 4,761 Wigner 3j symbols;
+- the values and worked example in Johansson & Forssén's paper;
+- the parsing, formatting, tables and links behind the page.
 
-Run `npm test` after any refactor of `src/core/`. `reference.test.js` and `wigxj/cgAgreement.test.js`
-are what prove the algorithms agree.
+One more test, the paper's j = 50,000 symbol, is skipped: it needed 19 GB in C.
 
 ### The SymPy fixture
 
@@ -151,103 +128,23 @@ At small j the new method is slightly slower in JavaScript: turning prime tuples
 more than V8's direct small-BigInt arithmetic. The Precision lab runs the same benchmark live in
 your browser.
 
-## Deploy to Vercel
-
-Vercel detects Vite automatically. The settings it should show:
-
-| Setting | Value |
-|---|---|
-| Framework preset | Vite |
-| Install command | `npm install` (uses `package-lock.json`) |
-| Build command | `npm run build` (or `npm test && npm run build` to block deploys when a test fails) |
-| Output directory | `dist` |
-| Node.js version | 22.x (taken from `engines` in `package.json`) |
-
-With the GitHub integration, every push to `main` deploys to production. Every other branch gets a
-preview URL.
-
-## Deploy to GitHub Pages (alternative)
-
-GitHub Pages on a **private** repository needs a paid GitHub plan. If you deploy with Vercel instead,
-delete `.github/workflows/deploy.yml` so its deploy step doesn't fail on every push.
-
-The build uses relative paths (`base: "./"` in `vite.config.js`), so it works under any
-`https://<user>.github.io/<repo>/` path without configuration.
-
-**Option A: GitHub Actions (recommended).** `.github/workflows/deploy.yml` installs
-dependencies, runs the tests, builds, and publishes `dist/` on every push to `main`.
-
-1. Push the repository to GitHub:
-   ```bash
-   git add -A
-   git commit -m "Clebsch-Gordan Lab"
-   git branch -M main
-   git remote add origin git@github.com:<user>/<repo>.git
-   git push -u origin main
-   ```
-2. On GitHub, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-3. The workflow runs on the push; the site URL appears in the run summary. A failing test blocks the deploy.
-
-**Option B: manual, from your machine**, publishing `dist/` to a `gh-pages` branch:
-
-```bash
-npm run build
-npx gh-pages -d dist
-```
-
-Then set **Settings → Pages → Source** to **Deploy from a branch**, branch `gh-pages`, folder `/ (root)`.
-
 ## Project layout
 
 ```
-src/
-  core/            pure logic, no DOM; everything here is unit-tested
-    bigint.js      fact, factRatio, gcd, isqrt              (reference section 1)
-    spin.js        parseSpin, selectionRule, mPairs         (reference section 2)
-    cg.js          cgExact, cgFloat, racahArgs, cg          (reference sections 3, 5)
-    format.js      formatExact, toDecimal, toLatex, spin labels (reference section 4 + LaTeX)
-    coupling.js    exchangePhase, twoNucleonStates, twoElectronTerms (reference section 7)
-    precision.js   precision series (reference precisionDemo)
-    explain.js     why a coefficient is zero, and which fields caused it
-    floatCheck.js  error and correct digits of a float, measured against the exact value
-    racahSteps.js  the terms of the Racah sum, for "Why this value?"
-    parse.js       strict input validation for the UI
-    table.js       full table, grouping, CSV and LaTeX export
-    logScale.js    log-axis math for the chart
-    urlState.js    app state <-> query string
-    limits.js      size limits (warning and hard cap), with the timings behind them
-    random.js      seeded PRNG (benchmark and tests)
-    bench.js       old-vs-new timing, shared by scripts/bench.js and the precision lab
-    wigxj/         prime-factorisation engine (Johansson & Forssén), 3j and CG only
-      primes.js      sieve of Eratosthenes
-      factorise.js   factorisations of a range, by walking multiples of prime powers (no trial division)
-      factTable.js   n! as prime-exponent rows; jagged Int32Array, grows on demand
-      pexp.js        tuple operations: add, subtract, min, splitRoot, toBigInt by repeated squaring
-      triangle.js    Δ(a, b, c) as a tuple
-      sum.js         the alternating sum: term tuples (stepped with k), common factor, exact BigInt sum
-      zeros.js       trivial-zero rules and accidental-zero explanations
-      threej.js      the 3j Racah formula assembled from the pieces; threeJStages exposes each stage
-      result.js      { n, s, q }: toDouble (overflow-free, ≤ 6 roundings), toDecimal, toLatex, toSignPQ
-      api.js         wig3jj, wig3jjExact, cgjj, cgjjExact, wigTableInit (WIGXJPF names, doubled arguments)
-      demo.js        data for the "how it works" bars
-  worker/
-    jobs.js        the heavy computations, as pure functions (testable in Node)
-    cg.worker.js   Web Worker entry: messaging only
-    client.js      promise wrapper; starting a job cancels the previous one
-  ui/              DOM code, one file per feature
-    coefficientForm.js             shared form logic for the two calculators
-    calculator.js  threej.js       what differs between Clebsch–Gordan and 3j
-    calcMode.js    table.js + tableRender.js  coupling.js
-    precision.js + chart.js  benchmark.js + benchChart.js + primeBars.js
-    dom.js  tex.js  status.js  tabs.js  theme.js  urlSync.js
-  main.js          wires features to tabs, theme and URL
-  style.css        Tailwind + color tokens (light and dark)
+src/core/          the math, no DOM and no dependencies
+  cg.js            reference engine (BigInt factorials)
+  wigxj/           prime-factorisation engine, 3j and CG
+src/worker/        runs the heavy computations off the main thread
+src/ui/            the page, one file per feature
 bin/wigxj.js       command line tool
-scripts/           bench.js, make_reference.py (SymPy fixture)
-index.html         page shell, including the static Theory text
+scripts/           benchmark and SymPy fixture generator
 reference/cg.js    original implementation (do not edit)
-reference/*.pdf    papers for local reading; ignored by git, not redistributed
+tests/
 ```
+
+Plain JavaScript, built with [Vite](https://vite.dev), styled with
+[Tailwind CSS](https://tailwindcss.com), with formulas drawn by [KaTeX](https://katex.org).
+`npm run build` makes a static site in `dist/` that any host can serve.
 
 ## Conventions and debugging notes
 
@@ -296,3 +193,7 @@ The prime-factorisation engine follows:
 This is an independent JavaScript implementation of the method described in the paper (3j and CG
 only, no 6j or 9j). It does not use or copy the WIGXJPF source code. The paper itself is not
 included in this repository.
+
+## License
+
+[MIT](LICENSE)
